@@ -62,7 +62,7 @@ Para desistir, como prefieras:
 
 ## 6. Tu cuenta
 
-- La cuenta se abre con Face ID o la huella de tu teléfono (llave de acceso): mantén tu teléfono y tu llavero (iCloud o Google) protegidos.
+- La cuenta se abre con una llave de acceso, sin contraseña (Face ID, huella, Windows Hello): mantén tu dispositivo y tu llavero (iCloud, Google o Windows) protegidos.
 - La cuenta es personal. Para proteger la prueba gratuita, se limita el número de cuentas creadas desde una misma conexión.
 - Podemos suspender una cuenta en caso de abuso manifiesto (eludir los límites, uso automatizado, contenidos ilícitos enviados a Charla), avisándote antes salvo urgencia.
 

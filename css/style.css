@@ -446,6 +446,8 @@ input:focus, textarea:focus { border-color: var(--violet-vif); }
 @media (min-width: 1080px) {
   :root { --nav-l: 236px; }
   body { padding-left: var(--nav-l); }
+  /* Écrans sans menu (accueil, compte, séance) : pas de marge vide à gauche, la colonne reste centrée. */
+  body:has(.nav[hidden]) { padding-left: 0; }
   #app { max-width: 1040px; padding: 52px 60px 64px; }
   .nav {
     left: 0; top: 0; bottom: 0; transform: none; width: var(--nav-l); height: auto;
@@ -527,6 +529,7 @@ input:focus, textarea:focus { border-color: var(--violet-vif); }
 .code-champ { font-size: 18px; letter-spacing: .08em; }
 @media (min-width: 1080px) {
   .saisie { left: var(--nav-l); }
+  body:has(.nav[hidden]) .saisie { left: 0; }
   .charla-haut { margin: -52px -60px 0; padding: 14px 60px; }
 }
 

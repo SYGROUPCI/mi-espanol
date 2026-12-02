@@ -188,7 +188,7 @@ function conversation(app, { montrerNav, aller }, demarrer = false) {
     const code = etat().codeIA;
     if (!code && !etat().compte) {
       // Charla demande un compte (gratuit) : c'est lui qui compte les messages de l'essai.
-      toast("Crée ton compte gratuit pour parler avec Charla : ça prend dix secondes avec Face ID.");
+      toast("Crée ton compte gratuit pour parler avec Charla : ça prend dix secondes, sans mot de passe.");
       aller("#/compte");
       return { ok: false };
     }

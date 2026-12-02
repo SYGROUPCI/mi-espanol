@@ -62,7 +62,7 @@ Pour te rétracter, au choix :
 
 ## 6. Ton compte
 
-- Le compte s'ouvre avec Face ID ou l'empreinte de ton téléphone (clé d'accès) : garde ton téléphone et ton trousseau (iCloud ou Google) en sécurité.
+- Le compte s'ouvre avec une clé d'accès, sans mot de passe (Face ID, empreinte, Windows Hello) : garde ton appareil et ton trousseau (iCloud, Google ou Windows) en sécurité.
 - Un compte est personnel. Pour protéger l'essai gratuit, le nombre de comptes créés depuis une même connexion est limité.
 - Nous pouvons suspendre un compte en cas d'abus manifeste (contournement des limites, utilisation automatisée, propos illicites envoyés à Charla), après t'avoir prévenu sauf urgence.
 

@@ -96,7 +96,7 @@ export const MESSAGES = {
   installer: "Sur iPhone, installe d'abord l'appli : dans Safari, touche Partager, puis « Sur l'écran d'accueil ». Ouvre-la depuis l'icône, puis reviens ici.",
   navigateur: "Ce navigateur ne permet pas les notifications.",
   refuse: "Les notifications sont bloquées pour Mi Español. Autorise-les dans les réglages de ton téléphone (sur iPhone : Réglages, Notifications, Mi Español).",
-  non_connecte: "Connecte-toi d'abord avec Face ID.",
+  non_connecte: "Connecte-toi d'abord à ton compte.",
   pas_abonne: "Active d'abord le rappel.",
   serveur: "Le serveur n'a pas répondu. Réessaie dans un instant.",
 };

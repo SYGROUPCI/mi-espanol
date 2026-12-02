@@ -348,7 +348,7 @@ function accueil() {
 
       ${!K.connecte() && K.faceIdDisponible() && !etat.compteReporte ? `
       <div class="encart encart-compte">
-        <p>Crée ton compte gratuit avec Face ID : ta progression est sauvegardée, et tu peux t'entraîner à parler avec Charla.</p>
+        <p>Crée ton compte gratuit avec ${K.nomCle()} : ta progression est sauvegardée, et tu peux t'entraîner à parler avec Charla.</p>
         <div class="rangee"><a class="btn btn-petit" href="#/compte">Créer mon compte</a><button class="btn btn-doux btn-petit" data-plus-tard>Plus tard</button></div>
       </div>` : ""}
       ${!accesComplet() ? `
@@ -378,7 +378,7 @@ function accueil() {
           ${enCours === -1
             ? `<p class="etapa-note">Les trois tramos sont faits. Ta série est sauve.</p>`
             : `<button class="btn btn-etapa" data-defi>${d.morceaux.some((m) => m.fini) ? "Seguir" : "Empezar"}</button>
-               <p class="etapa-note">Un seul tramo suffit pour garder ta série.</p>`}
+               <p class="etapa-note">Un tramo, une minute : ça suffit pour garder ta série.</p>`}
         </section>
 
         <dl class="chiffres">
@@ -437,9 +437,9 @@ function bienvenue() {
         <h1 class="credencial-nom">${e(etat.prenom)}</h1>
         <p class="couverture-lieu">Logroño, La Rioja</p>
       </div>
-      <p>Chaque jour, une petite étape de cinq minutes. Un tampon pour chaque situation de ta vie ici.</p>
+      <p>Chaque jour, une minute suffit. Un tampon pour chaque situation de ta vie ici.</p>
       <button class="btn btn-large" data-go>Empezar mi primera etapa</button>
-      ${K.faceIdDisponible() ? `<a class="btn btn-doux btn-large" href="#/compte">J'ai déjà un compte (Face ID)</a>` : ""}
+      ${K.faceIdDisponible() ? `<a class="btn btn-doux btn-large" href="#/compte">J'ai déjà un compte</a>` : ""}
     </div>`;
   // Premier lancement : on entre tout de suite dans la première étape.
   $("[data-go]", app).onclick = () => {
@@ -469,7 +469,7 @@ function bienvenuePublique() {
         <h1 class="credencial-nom" data-apercu-nom>${e(etat.prenom || "…")}</h1>
         <p class="couverture-lieu" data-apercu-ville>${e(etat.villeEs || "España")}</p>
       </div>
-      <p>L'espagnol de la vraie vie en Espagne : la mairie, le médecin, le travail, les voisins. Chaque jour, une petite étape de cinq minutes, et un tampon pour chaque situation.</p>
+      <p>L'espagnol de la vraie vie en Espagne : la mairie, le médecin, le travail, les voisins. Une minute par jour suffit, et un tampon pour chaque situation.</p>
       <form class="pile" data-bienvenue autocomplete="off">
         <label class="champ">Ton prénom<input name="prenom" required maxlength="30" value="${e(etat.prenom || "")}" autocomplete="given-name"></label>
         <label class="champ">Ta ville en Espagne<input name="ville" required maxlength="40" value="${e(etat.villeEs || "")}" placeholder="Ex. : Madrid, Bilbao, Zaragoza"></label>
@@ -487,7 +487,7 @@ function bienvenuePublique() {
         <button class="btn btn-large">Empezar mi primera etapa</button>
         <p class="petit centre">${MENTION_ACCEPTATION}</p>
       </form>
-      ${K.faceIdDisponible() ? `<a class="btn btn-doux btn-large" href="#/compte">J'ai déjà un compte (Face ID)</a>` : ""}
+      ${K.faceIdDisponible() ? `<a class="btn btn-doux btn-large" href="#/compte">J'ai déjà un compte</a>` : ""}
       ${LIENS_LEGAUX}
     </div>`;
   const form = $("[data-bienvenue]", app);
@@ -657,17 +657,18 @@ function ecranAcces(source = "") {
 }
 
 // ---------------------------------------------------------------------------
-// Défi du jour : trois morceaux qu'on peut faire à différents moments.
+// Défi du jour : trois morceaux d'environ une minute chacun, qu'on peut faire à différents moments.
+// Un seul suffit pour garder la série : c'est fait pour les journées sans temps.
 function defiDuJour() {
   const etat = S.get();
   if (etat.defi && etat.defi.date === S.aujourdhui()) return etat.defi;
   // Sans leçons chargées, on n'enregistre pas un défi vide pour toute la journée.
   if (!C.toutes().length) return { date: S.aujourdhui(), morceaux: [], complet: false, provisoire: true };
 
-  const aReviser = dues().slice(0, 15);
+  const aReviser = dues().slice(0, 6);
   const nouvelles1 = aReviser.length >= 3 ? [] : prochainesNouvelles(5);
   const deja = new Set(nouvelles1);
-  const nouvelles2 = prochainesNouvelles(10).filter((id) => !deja.has(id)).slice(0, 5);
+  const nouvelles2 = prochainesNouvelles(10).filter((id) => !deja.has(id)).slice(0, 4);
   const connus = idsConnus();
 
   const m1 = aReviser.length >= 3
@@ -676,10 +677,9 @@ function defiDuJour() {
 
   const m2items = nouvelles2.map((id) => ({ type: "carte", id, nouveau: true }));
   if (nouvelles2.length >= 4) m2items.push({ type: "relier", ids: nouvelles2 });
-  nouvelles2.slice(0, 3).forEach((id) => m2items.push({ type: "qcm", id, sens: "es-fr" }));
   const m2 = nouvelles2.length
     ? { titre: "Novedades", sousTitre: `${nouvelles2.length} nouvelles phrases`, items: m2items }
-    : { titre: "Novedades", sousTitre: "Tu as tout vu, on consolide", items: X.exercicesSur(melanger(connus).slice(0, 12), 8) };
+    : { titre: "Novedades", sousTitre: "Tu as tout vu, on consolide", items: X.exercicesSur(melanger(connus).slice(0, 8), 6) };
 
   // Le 3e morceau se construit au moment où on l'ouvre, avec tout ce qui a été vu.
   const m3 = { titre: "Práctica", sousTitre: "Quiz, écrire, oreille rapide", items: null };
@@ -700,7 +700,7 @@ function defi() {
   const m = d.morceaux[k];
   if (!m.items) {
     const pool = melanger(idsConnus());
-    S.maj(() => (m.items = X.exercicesSur(pool.slice(0, 20), 10)));
+    S.maj(() => (m.items = X.exercicesSur(pool.slice(0, 10), 6)));
   }
   if (!m.items.length) {
     S.maj(() => (m.fini = true));
@@ -994,14 +994,14 @@ function reglages() {
     <section class="bloc">
       <h2>Mon compte</h2>
       ${K.connecte()
-        ? `<p>${g("Connectée", "Connecté")} en tant que <strong>${e(K.compte().prenom)}</strong>, avec Face ID. Ta progression est sauvegardée en ligne.</p>
+        ? `<p>${g("Connectée", "Connecté")} en tant que <strong>${e(K.compte().prenom)}</strong> : ta progression est sauvegardée en ligne.</p>
            ${!accesComplet() ? `<p class="petit">Tu es en essai gratuit. <a class="lien" href="#/acces/reglages">Je veux l'accès complet</a></p>` : ""}
            ${K.compte()?.statut === "abonne" ? `<a class="btn btn-doux" href="#/retractation">Me rétracter du contrat</a>` : ""}
            ${etat.retractation ? `<p class="petit">Demande de rétractation reçue le ${e(dateHeure(etat.retractation.recue_le))}, référence ${e(etat.retractation.ref)}. <a class="lien" href="#/retractation">Revoir l'accusé</a></p>` : ""}
            <button class="btn btn-doux" data-deconnexion>Me déconnecter de cet appareil</button>
            ${!estProprio() ? `<button class="lien-texte" data-suppression>Supprimer mon compte</button>` : ""}`
         : `<p class="petit">Sans compte, ta progression reste seulement sur cet appareil.</p>
-           <a class="btn" href="#/compte">Activer Face ID</a>`}
+           <a class="btn" href="#/compte">Créer mon compte</a>`}
     </section>
     <section class="bloc">
       <h2>Rappel quotidien</h2>
@@ -1107,7 +1107,7 @@ function reglages() {
     aller("#/");
   });
   $("[data-deconnexion]", app)?.addEventListener("click", async () => {
-    if (await confirmer("Te déconnecter ?", "Ta progression reste sauvegardée en ligne. Cet appareil repartira de zéro jusqu'à ta prochaine connexion avec Face ID.", "Me déconnecter")) {
+    if (await confirmer("Te déconnecter ?", "Ta progression reste sauvegardée en ligne. Cet appareil repartira de zéro jusqu'à ta prochaine connexion.", "Me déconnecter")) {
       const r = await K.seDeconnecter({
         avantDeSortir: () => (S.get().reglages.rappel?.actif ? N.desactiver() : null),
         prenomParDefaut: "",
@@ -1259,13 +1259,13 @@ function ecranCompte() {
   app.innerHTML = `
     <header class="page-haut">
       <a class="btn-ico" href="#/" aria-label="Retour">${ico("retour")}</a>
-      <div><h1>Tu credencial</h1><p class="page-sous">Ton compte avec Face ID</p></div>
+      <div><h1>Tu credencial</h1><p class="page-sous">Ton compte, sans mot de passe</p></div>
     </header>
     <p class="intro">Pas de mot de passe : c'est ton visage qui ouvre ta credencial. Ta progression est sauvegardée en ligne et tu la retrouves sur tous tes appareils.</p>
     ${K.faceIdDisponible() ? `
     <section class="bloc">
       <h2>J'ai déjà mon compte</h2>
-      <button class="btn btn-large" data-connexion>${ico("visage")} Me connecter avec Face ID</button>
+      <button class="btn btn-large" data-connexion>${ico("visage")} Me connecter avec ${K.nomCle()}</button>
     </section>
     <section class="bloc">
       <h2>Je crée mon compte gratuit</h2>
@@ -1279,19 +1279,19 @@ function ecranCompte() {
             <option value="f" ${S.get().genre === "f" ? "selected" : ""}>au féminin</option>
             <option value="m" ${S.get().genre === "m" ? "selected" : ""}>au masculin</option>
           </select></label>
-        <button class="btn btn-large">${ico("visage")} Créer avec Face ID</button>
+        <button class="btn btn-large">${ico("visage")} Créer avec ${K.nomCle()}</button>
         <p class="petit centre">${MENTION_ACCEPTATION}</p>
       </form>
       <details class="petit">
         <summary>J'ai un code d'invitation</summary>
         <form class="pile" data-inscription autocomplete="off">
           <input name="code" required autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" aria-label="Code d'invitation">
-          <button class="btn">${ico("visage")} Créer avec Face ID</button>
+          <button class="btn">${ico("visage")} Créer avec ${K.nomCle()}</button>
         </form>
       </details>
     </section>
     <p class="petit centre" data-message aria-live="polite"></p>`
-    : `<p class="encart">Cet appareil ne permet pas Face ID. Ouvre l'appli sur ton iPhone, dans Safari ou depuis l'écran d'accueil.</p>`}`;
+    : `<p class="encart">Ce navigateur ne permet pas les clés d'accès. Ouvre l'appli sur ton téléphone, ou dans un navigateur récent (Safari, Chrome, Edge).</p>`}`;
 
   const message = $("[data-message]", app);
   const occupe = (b, on) => { if (b) { b.disabled = on; b.classList.toggle("en-cours", on); } };

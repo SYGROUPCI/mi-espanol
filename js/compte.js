@@ -7,6 +7,16 @@ const ENVOI_DIFFERE_MS = 4000;
 // Ce qui reste propre à l'appareil et ne part jamais sur le serveur.
 const LOCAL_SEULEMENT = ["codeIA", "compte", "charla"];
 
+// Le nom de la clé d'accès dépend de l'appareil : Face ID sur iPhone, Windows Hello sur PC, etc.
+// (Un iPad récent se présente comme un Mac : on le reconnaît à son écran tactile.)
+export const nomCle = () => {
+  const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "Face ID";
+  if (/Macintosh/.test(ua)) return "Touch ID";
+  if (/Android/.test(ua)) return "ton empreinte";
+  if (/Windows/.test(ua)) return "Windows Hello";
+  return "une clé d'accès";
+};
 export const faceIdDisponible = () => {
   try { return browserSupportsWebAuthn(); } catch { return false; }
 };
@@ -315,10 +325,10 @@ export const MESSAGES = {
   proprietaire: "Ce compte ne peut pas être supprimé depuis l'appli.",
   trop_comptes: "Plusieurs comptes ont déjà été créés aujourd'hui depuis cette connexion. Réessaie demain.",
   trop_essais: "Trop d'essais aujourd'hui. Réessaie demain.",
-  annule: "Face ID a été annulé. Tu peux réessayer quand tu veux.",
-  faceid: "Face ID n'a pas pu se lancer sur cet appareil.",
+  annule: "La connexion a été annulée. Tu peux réessayer quand tu veux.",
+  faceid: "La clé d'accès n'a pas pu se lancer sur cet appareil.",
   defi_expire: "Ça a pris un peu trop de temps. Réessaie.",
-  cle_inconnue: "Ce Face ID n'est relié à aucun compte Mi Español.",
+  cle_inconnue: "Cette clé d'accès n'est reliée à aucun compte Mi Español.",
   verification: "La vérification a échoué. Réessaie.",
   hors_ligne: "Pas de connexion : ta progression n'a pas encore pu être envoyée. Reconnecte-toi à internet, puis réessaie.",
 };
