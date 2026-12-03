@@ -20,6 +20,8 @@ Sin cuenta, todo tu progreso se guarda **en tu dispositivo** (almacenamiento loc
 | País, ciudad de origen, profesión (opcionales) | Adaptar las frases que hablan de ti | Ejecución del contrato | Mientras exista tu cuenta o hasta que los borres |
 | Progreso (tarjetas, racha, libreta, ajustes) | Guardar tu trabajo y recuperarlo en tus dispositivos | Ejecución del contrato | Mientras exista tu cuenta |
 | Clave pública de Face ID / huella, tipo de dispositivo («iPhone») | Iniciar sesión sin contraseña. Tu cara o tu huella nunca salen de tu teléfono: solo recibimos una clave pública | Ejecución del contrato | Mientras exista tu cuenta |
+| Correo electrónico de la cuenta | Iniciar sesión con un código de 6 cifras enviado por correo y recuperar tu cuenta en un dispositivo nuevo. No lo usamos para publicidad | Ejecución del contrato | Mientras exista tu cuenta |
+| Código de acceso (solo su huella, nunca el código en sí) y número de intentos | Comprobar que la dirección es tuya | Ejecución del contrato | 10 minutos como máximo (se borra en cuanto se usa) |
 | Cookie de sesión (`mi_session`) | Mantener la sesión iniciada | Estrictamente necesaria (no requiere consentimiento) | 180 días como máximo |
 | Suscripción a los recordatorios (dirección técnica facilitada por Apple, Google, Mozilla o Microsoft, hora elegida) | Enviarte tu recordatorio diario, si lo activas | Consentimiento (puedes retirarlo cuando quieras) | Hasta que desactives el recordatorio |
 | Huella de tu dirección IP (seudonimizada y recalculada cada día: nunca guardamos la dirección en claro) | Limitar abusos (número de registros e intentos) | Interés legítimo (seguridad del servicio) | Se borra automáticamente a los 2 días |
@@ -39,7 +41,7 @@ Cuando escribes a Charla, tu mensaje, la escena elegida, tu nombre, tu ciudad en
 ## Quién más trata tus datos
 
 **Encargados del tratamiento** (actúan por nuestra cuenta, con contrato):
-- **Cloudflare, Inc.** (Estados Unidos): alojamiento de la aplicación y de la base de datos.
+- **Cloudflare, Inc.** (Estados Unidos): alojamiento de la aplicación y de la base de datos, y envío de los correos de acceso (Cloudflare Email Service).
 - **Anthropic** (Anthropic, PBC, Estados Unidos, y Anthropic Ireland para la Unión Europea): respuestas de Charla.
 
 **Destinatarios técnicos**:

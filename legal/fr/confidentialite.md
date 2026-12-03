@@ -20,6 +20,8 @@ Sans compte, toute ta progression reste **sur ton appareil** (stockage local du 
 | Pays, ville d'origine, métier (facultatifs) | Adapter les phrases qui parlent de toi | Exécution du contrat | Tant que ton compte existe, ou jusqu'à ce que tu les effaces |
 | Progression (cartes, série, carnet, réglages) | Sauvegarder ton travail et le retrouver sur tes appareils | Exécution du contrat | Tant que ton compte existe |
 | Clé publique Face ID / empreinte, type d'appareil (« iPhone ») | Te connecter sans mot de passe. Ton visage ou ton empreinte ne quittent jamais ton téléphone : nous ne recevons qu'une clé publique | Exécution du contrat | Tant que ton compte existe |
+| E-mail du compte | Te connecter avec un code à 6 chiffres envoyé par e-mail, et retrouver ton compte sur un nouvel appareil. Nous ne l'utilisons pas pour de la publicité | Exécution du contrat | Tant que ton compte existe |
+| Code de connexion (seulement son empreinte, jamais le code lui-même) et nombre d'essais | Vérifier que l'adresse est bien la tienne | Exécution du contrat | 10 minutes au plus (effacé dès qu'il a servi) |
 | Cookie de session (`mi_session`) | Rester connecté | Strictement nécessaire (pas de consentement requis) | 180 jours au plus |
 | Abonnement aux rappels (adresse technique fournie par Apple, Google, Mozilla ou Microsoft, heure choisie) | T'envoyer ton rappel quotidien, si tu l'actives | Consentement (tu peux l'arrêter à tout moment) | Jusqu'à ce que tu désactives le rappel |
 | Empreinte de ton adresse IP (pseudonymisée, recalculée chaque jour : nous n'enregistrons jamais l'adresse en clair) | Limiter les abus (nombre d'inscriptions, d'essais) | Intérêt légitime (sécurité du service) | Effacée automatiquement au bout de 2 jours |
@@ -39,7 +41,7 @@ Quand tu écris à Charla, ton message, la scène choisie, ton prénom, ta ville
 ## Qui d'autre traite tes données
 
 **Sous-traitants** (ils agissent pour notre compte, sous contrat) :
-- **Cloudflare, Inc.** (États-Unis) : hébergement de l'application et de la base de données.
+- **Cloudflare, Inc.** (États-Unis) : hébergement de l'application et de la base de données, et envoi des e-mails de connexion (Cloudflare Email Service).
 - **Anthropic** (Anthropic, PBC, États-Unis, et Anthropic Ireland pour l'Union européenne) : réponses de Charla.
 
 **Destinataires techniques** :

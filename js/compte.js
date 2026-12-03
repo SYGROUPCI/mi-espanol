@@ -165,6 +165,7 @@ export function demarrer() {
     else synchroniser();
   });
   window.addEventListener("online", () => synchroniser());
+  if (!connecte()) codeEmailDisponible();   // pour l'écran « Ton compte » (sans attendre)
   return synchroniser();
 }
 
@@ -225,14 +226,85 @@ export async function seConnecter() {
     corps: { defi: opt.options.challenge, reponse },
   });
   if (!v.ok) return { ok: false, erreur: v.erreur || "verification" };
+  await entrer(v.utilisateur);
+  return { ok: true, utilisateur: v.utilisateur };
+}
+
+// Après une connexion réussie (Face ID ou code e-mail) : le compte s'installe sur cet appareil.
+// (Avant le 03/12, ce code déclarait une variable « base » qui masquait celle du module :
+// l'appli plantait juste après la vérification Face ID, sur un nouvel appareil.)
+async function entrer(utilisateur) {
   base = null;
   const avant = S.get();
   // Si ce téléphone contenait la progression de quelqu'un d'autre, on ne la mélange pas.
-  const autrePersonne = avant.compte && (avant.compte.prenom !== v.utilisateur.prenom || avant.compte.role !== v.utilisateur.role);
-  const base = autrePersonne ? { bienvenueVue: true, reglages: avant.reglages } : avant;
-  S.remplacer({ ...base, ...infosLocales(v.utilisateur), compte: v.utilisateur, prenom: v.utilisateur.prenom, codeIA: avant.codeIA });
+  const autrePersonne = avant.compte && (avant.compte.prenom !== utilisateur.prenom || avant.compte.role !== utilisateur.role);
+  const depart = autrePersonne ? { bienvenueVue: true, reglages: avant.reglages } : avant;
+  S.remplacer({ ...depart, ...infosLocales(utilisateur), compte: utilisateur, prenom: utilisateur.prenom, codeIA: avant.codeIA });
   await synchroniser();
-  return { ok: true, utilisateur: v.utilisateur };
+}
+
+// ---------------------------------------------------------------------------
+// Connexion par code e-mail (6 chiffres, 10 minutes, 5 essais).
+let etatCode = null;
+// null tant que le serveur n'a pas répondu.
+export const codeEmailConnu = () => etatCode;
+// La connexion par e-mail est-elle ouverte ? (Réponse gardée pour la durée de la visite.)
+export async function codeEmailDisponible() {
+  if (etatCode !== null) return etatCode;
+  try {
+    const r = await api("/api/compte/code/etat");
+    if (r.statut === 200) etatCode = !!r.actif;
+    return !!r.actif;
+  } catch { return false; }
+}
+
+// Demander un code. inscription = { prenom, ville, genre } pour créer son compte, sinon null.
+export async function demanderCode(email, inscription = null) {
+  try {
+    const r = await api("/api/compte/code/envoi", { methode: "POST", corps: inscription ? { email, inscription } : { email } });
+    return r.ok ? { ok: true } : { ok: false, erreur: r.erreur || "envoi", secondes: r.secondes };
+  } catch { return { ok: false, erreur: "reseau" }; }
+}
+
+// Valider le code reçu. Si c'est une création de compte, la progression de ce téléphone rejoint le compte
+// (sauf si elle appartenait à quelqu'un d'autre).
+export async function validerCode(email, code) {
+  let v;
+  try {
+    const local = S.get();
+    v = await api("/api/compte/code/verification", {
+      methode: "POST",
+      corps: { email, code, progression: local.compte ? null : pourServeur(local) },
+    });
+  } catch { return { ok: false, erreur: "reseau" }; }
+  if (!v.ok) return { ok: false, erreur: v.erreur || "verification", restants: v.restants };
+  if (v.nouveau) {
+    base = null;
+    S.remplacer({ ...S.get(), ...infosLocales(v.utilisateur), compte: v.utilisateur, prenom: v.utilisateur.prenom });
+    await synchroniser();
+  } else {
+    await entrer(v.utilisateur);
+  }
+  return { ok: true, nouveau: !!v.nouveau, utilisateur: v.utilisateur };
+}
+
+// Ajouter Face ID (ou l'empreinte) à un compte déjà connecté.
+export async function ajouterCle() {
+  const opt = await api("/api/compte/cle/options", { methode: "POST" });
+  if (opt.erreur) return { ok: false, erreur: opt.erreur };
+  let reponse;
+  try {
+    reponse = await startRegistration({ optionsJSON: opt.options });
+  } catch (err) {
+    return { ok: false, erreur: err?.name === "NotAllowedError" ? "annule" : err?.name === "InvalidStateError" ? "deja_cle" : "faceid" };
+  }
+  const v = await api("/api/compte/cle/verification", {
+    methode: "POST",
+    corps: { defi: opt.options.challenge, reponse, appareil: appareil() },
+  });
+  if (!v.ok) return { ok: false, erreur: v.erreur || "verification" };
+  S.remplacer({ ...S.get(), compte: v.utilisateur });
+  return { ok: true };
 }
 
 // Se déconnecter : la progression reste sur le serveur ; le téléphone repart à zéro.
@@ -330,5 +402,20 @@ export const MESSAGES = {
   defi_expire: "Ça a pris un peu trop de temps. Réessaie.",
   cle_inconnue: "Cette clé d'accès n'est reliée à aucun compte Mi Español.",
   verification: "La vérification a échoué. Réessaie.",
+  // Code e-mail
+  email: "Cette adresse e-mail ne semble pas valable. Vérifie-la.",
+  email_obligatoire: "Ton e-mail est nécessaire pour créer ton compte. Mets l'appli à jour (ferme-la puis rouvre-la).",
+  email_refuse: "Impossible d'écrire à cette adresse. Vérifie-la, ou essaie une autre adresse.",
+  code_format: "Le code a 6 chiffres. Vérifie-le.",
+  code_expire: "Ce code n'est plus valable. Demande un nouveau code.",
+  code_bloque: "Trop d'essais avec ce code. Demande un nouveau code.",
+  trop_codes: "Trop de codes demandés pour cette adresse aujourd'hui. Réessaie demain, ou utilise Face ID.",
+  attendre: "Un code vient de partir. Attends une minute avant d'en demander un autre.",
+  pause_email: "L'envoi d'e-mails est en pause pour aujourd'hui. Réessaie demain, ou utilise Face ID.",
+  pas_disponible: "La connexion par e-mail n'est pas encore ouverte.",
+  envoi: "L'e-mail n'a pas pu partir. Réessaie dans un instant.",
+  reseau: "Pas de connexion internet. Vérifie ta connexion, puis réessaie.",
+  deja_cle: "Cet appareil a déjà une clé pour ton compte.",
+  non_connecte: "Tu n'es plus connecté·e. Reconnecte-toi, puis réessaie.",
   hors_ligne: "Pas de connexion : ta progression n'a pas encore pu être envoyée. Reconnecte-toi à internet, puis réessaie.",
 };

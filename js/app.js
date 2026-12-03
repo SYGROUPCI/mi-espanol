@@ -165,7 +165,10 @@ function router() {
   // Pas de transition vers ou depuis les pages légales : WebKit y plante par moments (constaté en test,
   // jamais sans transition). L'effet est décoratif : le texte s'affiche directement.
   const legal = /^#\/legal/.test(location.hash) || !!app.querySelector(".legal");
-  if (doux && !legal && document.startViewTransition && !app.querySelector(".chargement")) {
+  // Idem en quittant les étapes « Ton code » et « Face ID » (dessinées sans changer d'adresse) : plantages
+  // WebKit intermittents constatés en test le 03/12, jamais sans transition.
+  const etapeCompte = !!app.querySelector("[data-sans-transition]");
+  if (doux && !legal && !etapeCompte && document.startViewTransition && !app.querySelector(".chargement")) {
     const t = document.startViewTransition(rendre);
     for (const pr of [t.ready, t.finished, t.updateCallbackDone]) pr?.catch(() => {});   // transition sautée : rien de grave
     noterTransition(t.finished);
@@ -439,7 +442,7 @@ function bienvenue() {
       </div>
       <p>Chaque jour, une minute suffit. Un tampon pour chaque situation de ta vie ici.</p>
       <button class="btn btn-large" data-go>Empezar mi primera etapa</button>
-      ${K.faceIdDisponible() ? `<a class="btn btn-doux btn-large" href="#/compte">J'ai déjà un compte</a>` : ""}
+      ${K.faceIdDisponible() || K.codeEmailConnu() ? `<a class="btn btn-doux btn-large" href="#/compte">J'ai déjà un compte</a>` : ""}
     </div>`;
   // Premier lancement : on entre tout de suite dans la première étape.
   $("[data-go]", app).onclick = () => {
@@ -487,7 +490,7 @@ function bienvenuePublique() {
         <button class="btn btn-large">Empezar mi primera etapa</button>
         <p class="petit centre">${MENTION_ACCEPTATION}</p>
       </form>
-      ${K.faceIdDisponible() ? `<a class="btn btn-doux btn-large" href="#/compte">J'ai déjà un compte</a>` : ""}
+      ${K.faceIdDisponible() || K.codeEmailConnu() ? `<a class="btn btn-doux btn-large" href="#/compte">J'ai déjà un compte</a>` : ""}
       ${LIENS_LEGAUX}
     </div>`;
   const form = $("[data-bienvenue]", app);
@@ -995,6 +998,10 @@ function reglages() {
       <h2>Mon compte</h2>
       ${K.connecte()
         ? `<p>${g("Connectée", "Connecté")} en tant que <strong>${e(K.compte().prenom)}</strong> : ta progression est sauvegardée en ligne.</p>
+           ${K.compte()?.email ? `<p class="petit">E-mail du compte : ${e(K.compte().email)}</p>` : ""}
+           ${K.compte()?.email && !K.compte().cle && K.faceIdDisponible()
+             ? `<button class="btn" data-ajout-cle>${ico("visage")} Activer ${e(K.nomCle())}</button>
+                <p class="petit">Pour entrer en une seconde, sans attendre de code par e-mail.</p>` : ""}
            ${!accesComplet() ? `<p class="petit">Tu es en essai gratuit. <a class="lien" href="#/acces/reglages">Je veux l'accès complet</a></p>` : ""}
            ${K.compte()?.statut === "abonne" ? `<a class="btn btn-doux" href="#/retractation">Me rétracter du contrat</a>` : ""}
            ${etat.retractation ? `<p class="petit">Demande de rétractation reçue le ${e(dateHeure(etat.retractation.recue_le))}, référence ${e(etat.retractation.ref)}. <a class="lien" href="#/retractation">Revoir l'accusé</a></p>` : ""}
@@ -1105,6 +1112,15 @@ function reglages() {
     majNavCompte();
     toast("Ton compte est supprimé. Merci d'avoir essayé Mi Español.");
     aller("#/");
+  });
+  $("[data-ajout-cle]", app)?.addEventListener("click", async (ev) => {
+    const b = ev.currentTarget;
+    b.disabled = true;
+    const r = await K.ajouterCle();
+    b.disabled = false;
+    if (!r.ok) { toast(K.MESSAGES[r.erreur] || "Ça n'a pas marché. Réessaie dans un instant."); return; }
+    toast("C'est activé : la prochaine fois, tu entres en une seconde");
+    reglages();
   });
   $("[data-deconnexion]", app)?.addEventListener("click", async () => {
     if (await confirmer("Te déconnecter ?", "Ta progression reste sauvegardée en ligne. Cet appareil repartira de zéro jusqu'à ta prochaine connexion.", "Me déconnecter")) {
@@ -1253,9 +1269,29 @@ function majNavCompte() {
   appliquerProfil();
 }
 
-function ecranCompte() {
+function ecranCompte(dejaDemande = false) {
   montrerNav("reglages");
   if (K.connecte()) return aller("#/reglages");
+  // La connexion par code e-mail est-elle ouverte ? On le demande une fois au serveur (hors ligne : non).
+  const etatCode = K.codeEmailConnu();
+  if (etatCode === null && !dejaDemande) {
+    app.innerHTML = `<p class="chargement">Un instant…</p>`;
+    K.codeEmailDisponible().then(async () => {
+      await apresTransition();
+      if (!/^#\/compte/.test(location.hash) || !app.querySelector(".chargement")) return;
+      ecranCompte(true);
+      // Comme le routeur : le lecteur d'écran annonce le titre du nouvel écran.
+      const h = app.querySelector("h1");
+      if (h && $("#modale").hidden) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+    });
+    return;
+  }
+  if (etatCode) return ecranCompteEmail();
+  ecranCompteFaceId();
+}
+
+// L'écran d'avant (Face ID seulement), tant que la connexion par e-mail n'est pas ouverte.
+function ecranCompteFaceId() {
   app.innerHTML = `
     <header class="page-haut">
       <a class="btn-ico" href="#/" aria-label="Retour">${ico("retour")}</a>
@@ -1325,6 +1361,220 @@ function ecranCompte() {
     occupe(bouton, true);
     message.textContent = "";
     try { resultat(await K.creerCompte(null, infos)); } finally { occupe(bouton, false); }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Compte avec e-mail : Face ID ou code par e-mail pour entrer ; e-mail obligatoire pour créer son compte,
+// Face ID proposé ensuite (recommandé / plus tard).
+const emailValable = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+const occuper = (b, on) => { if (b) { b.disabled = on; b.classList.toggle("en-cours", on); } };
+
+function ecranCompteEmail() {
+  const faceId = K.faceIdDisponible();
+  const etat = S.get();
+  app.innerHTML = `
+    <header class="page-haut">
+      <a class="btn-ico" href="#/" aria-label="Retour">${ico("retour")}</a>
+      <div><h1>Tu credencial</h1><p class="page-sous">Ton compte, sans mot de passe</p></div>
+    </header>
+    <p class="intro">Ta progression est sauvegardée en ligne et tu la retrouves sur tous tes appareils. Pas de mot de passe : ${faceId ? `${e(K.nomCle())} ou ` : ""}un code reçu par e-mail.</p>
+    <section class="bloc">
+      <h2>J'ai déjà mon compte</h2>
+      ${faceId ? `<button class="btn btn-large" data-connexion>${ico("visage")} Me connecter avec ${e(K.nomCle())}</button>
+      <button class="btn btn-doux btn-large" data-montrer-email>${ico("lettre")} Recevoir un code par e-mail</button>` : ""}
+      <form class="pile" data-connexion-email autocomplete="on" novalidate ${faceId ? "hidden" : ""}>
+        <label class="champ">Ton e-mail<input name="email" type="email" required maxlength="120" autocomplete="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="prenom@exemple.com"></label>
+        <button class="btn btn-large">${ico("lettre")} Recevoir mon code</button>
+      </form>
+    </section>
+    <section class="bloc">
+      <h2>Je crée mon compte gratuit</h2>
+      <p class="petit">L'essai est gratuit et sans engagement : aucun moyen de paiement n'est demandé.</p>
+      <form class="pile" data-creation autocomplete="off" novalidate>
+        <label class="champ">Ton prénom<input name="prenom" required maxlength="30" value="${e(etat.prenom || "")}" autocomplete="given-name"></label>
+        <label class="champ">Ta ville en Espagne<input name="ville" required maxlength="40" value="${e(etat.villeEs || "")}" placeholder="Ex. : Madrid, Bilbao, Zaragoza"></label>
+        <label class="champ">On te parle…
+          <select name="genre" required>
+            <option value="" ${etat.genre ? "" : "selected"}>Choisir…</option>
+            <option value="f" ${etat.genre === "f" ? "selected" : ""}>au féminin</option>
+            <option value="m" ${etat.genre === "m" ? "selected" : ""}>au masculin</option>
+          </select></label>
+        <label class="champ">Ton e-mail<input name="email" type="email" required maxlength="120" autocomplete="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="prenom@exemple.com"></label>
+        <button class="btn btn-large">${ico("lettre")} Recevoir mon code</button>
+        <p class="petit centre">Ton e-mail sert seulement à entrer dans ton compte&nbsp;: pas de publicité.</p>
+        <p class="petit centre">${MENTION_ACCEPTATION}</p>
+      </form>
+      ${faceId ? `<details class="petit">
+        <summary>J'ai un code d'invitation</summary>
+        <form class="pile" data-inscription autocomplete="off">
+          <input name="code" required autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" aria-label="Code d'invitation">
+          <button class="btn">${ico("visage")} Créer avec ${e(K.nomCle())}</button>
+        </form>
+      </details>` : ""}
+    </section>
+    <p class="petit centre" data-message aria-live="polite"></p>`;
+
+  const message = $("[data-message]", app);
+  const dire = (t) => { message.textContent = t; };
+  const resultatFaceId = (r) => {
+    if (r.ok) {
+      majNavCompte();
+      toast(`${g("Bienvenida", "Bienvenido")}, ${r.utilisateur.prenom}`);
+      return aller("#/");
+    }
+    dire(K.MESSAGES[r.erreur] || "Ça n'a pas marché. Réessaie dans un instant.");
+  };
+  // Demande d'un code, puis l'étape « Ton code ». « attendre » : un code est parti il y a moins d'une minute.
+  const demander = async (bouton, email, inscription) => {
+    if (!emailValable(email)) { dire(K.MESSAGES.email); return; }
+    occuper(bouton, true);
+    dire("");
+    try {
+      const r = await K.demanderCode(email, inscription);
+      if (r.ok || r.erreur === "attendre") return etapeCode(email, inscription, r.ok ? 60 : r.secondes || 60, r.ok ? "" : K.MESSAGES.attendre);
+      dire(K.MESSAGES[r.erreur] || K.MESSAGES.envoi);
+    } finally { occuper(bouton, false); }
+  };
+
+  $("[data-connexion]", app)?.addEventListener("click", async (ev) => {
+    occuper(ev.currentTarget, true);
+    dire("");
+    try { resultatFaceId(await K.seConnecter()); } finally { occuper(ev.currentTarget, false); }
+  });
+  $("[data-montrer-email]", app)?.addEventListener("click", (ev) => {
+    ev.currentTarget.hidden = true;
+    const f = $("[data-connexion-email]", app);
+    f.hidden = false;
+    f.email.focus();
+  });
+  $("[data-connexion-email]", app).addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const f = ev.currentTarget;
+    demander($("button", f), f.email.value.trim().toLowerCase(), null);
+  });
+  $("[data-creation]", app).addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const f = ev.currentTarget;
+    const infos = { prenom: f.prenom.value.trim(), ville: P.nettoyerVille(f.ville.value), genre: f.genre.value };
+    if (!infos.prenom || !infos.ville || !infos.genre) { dire("Il manque ton prénom, ta ville ou le féminin / masculin."); return; }
+    demander($("button", f), f.email.value.trim().toLowerCase(), infos);
+  });
+  $("[data-inscription]", app)?.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const bouton = $("button", ev.currentTarget);
+    occuper(bouton, true);
+    dire("");
+    try { resultatFaceId(await K.creerCompte(new FormData(ev.currentTarget).get("code"))); } finally { occuper(bouton, false); }
+  });
+}
+
+// Étape « Ton code » : 6 chiffres, valable 10 minutes, 5 essais. attente : secondes avant de pouvoir renvoyer.
+function etapeCode(email, inscription, attente = 60, avis = "") {
+  app.innerHTML = `
+    <header class="page-haut" data-sans-transition>
+      <a class="btn-ico" href="#/compte" data-retour aria-label="Retour">${ico("retour")}</a>
+      <div><h1>Ton code</h1><p class="page-sous">Envoyé par e-mail</p></div>
+    </header>
+    <p class="intro">Nous avons envoyé un code à 6 chiffres à <strong>${e(email)}</strong>. Il est valable 10 minutes.</p>
+    <form class="pile" data-code autocomplete="off" novalidate>
+      <label class="champ">Le code reçu<input name="code" class="champ-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" required></label>
+      <button class="btn btn-large">Valider</button>
+    </form>
+    <p class="petit centre" data-message aria-live="polite">${e(avis)}</p>
+    <p class="petit centre">Rien reçu ? Regarde dans les courriers indésirables (spam), ou vérifie l'adresse.</p>
+    <div class="pile">
+      <button type="button" class="lien-texte" data-renvoyer disabled>Renvoyer un code</button>
+      <button type="button" class="lien-texte" data-changer>Changer d'adresse e-mail</button>
+    </div>`;
+  const message = $("[data-message]", app);
+  const form = $("[data-code]", app);
+  const champ = form.code;
+  const renvoyer = $("[data-renvoyer]", app);
+  const retour = (ev) => { ev.preventDefault(); clearInterval(minuteur); ecranCompteEmail(); };
+  $("[data-retour]", app).addEventListener("click", retour);
+  $("[data-changer]", app).addEventListener("click", retour);
+
+  // Compte à rebours avant de pouvoir redemander un code.
+  let fin = Date.now() + attente * 1000;
+  const majRenvoi = () => {
+    if (!document.body.contains(renvoyer)) return clearInterval(minuteur);
+    const reste = Math.ceil((fin - Date.now()) / 1000);
+    renvoyer.disabled = reste > 0;
+    renvoyer.textContent = reste > 0 ? `Renvoyer un code (dans ${reste} s)` : "Renvoyer un code";
+  };
+  const minuteur = setInterval(majRenvoi, 1000);
+  majRenvoi();
+  renvoyer.addEventListener("click", async () => {
+    occuper(renvoyer, true);
+    const r = await K.demanderCode(email, inscription);
+    occuper(renvoyer, false);
+    if (r.ok) { message.textContent = "Un nouveau code est parti. Le précédent ne marche plus."; fin = Date.now() + 60_000; }
+    else { message.textContent = K.MESSAGES[r.erreur] || K.MESSAGES.envoi; if (r.secondes) fin = Date.now() + r.secondes * 1000; }
+    champ.value = "";
+    majRenvoi();
+    champ.focus();
+  });
+
+  // Seulement des chiffres ; dès qu'il y en a 6 (par exemple proposés par l'iPhone), on valide.
+  champ.addEventListener("input", () => {
+    const chiffres = champ.value.replace(/\D/g, "").slice(0, 6);
+    if (champ.value !== chiffres) champ.value = chiffres;
+    if (chiffres.length === 6 && !form.dataset.envoi) $("button", form).click();
+  });
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const code = champ.value.replace(/\D/g, "");
+    if (code.length !== 6) { message.textContent = K.MESSAGES.code_format; return; }
+    const bouton = $("button", form);
+    form.dataset.envoi = "1";
+    occuper(bouton, true);
+    message.textContent = "";
+    try {
+      const r = await K.validerCode(email, code);
+      if (r.ok) {
+        clearInterval(minuteur);
+        majNavCompte();
+        // Compte tout neuf : on propose Face ID (recommandé), sinon on entre directement.
+        if (r.nouveau && K.faceIdDisponible()) return etapeFaceId(r.utilisateur);
+        toast(`${g("Bienvenida", "Bienvenido")}, ${r.utilisateur.prenom}`);
+        return aller("#/");
+      }
+      if (r.erreur === "code_faux") {
+        message.textContent = `Ce code n'est pas le bon. Il te reste ${r.restants} essai${r.restants > 1 ? "s" : ""}.`;
+      } else {
+        message.textContent = K.MESSAGES[r.erreur] || "Ça n'a pas marché. Réessaie dans un instant.";
+        // Code usé, expiré ou bloqué : on peut en demander un autre tout de suite.
+        if (["code_expire", "code_bloque"].includes(r.erreur)) { fin = 0; majRenvoi(); }
+      }
+      champ.value = "";
+      champ.focus();
+    } finally { occuper(bouton, false); delete form.dataset.envoi; }
+  });
+  champ.focus();
+}
+
+// Juste après la création du compte : Face ID proposé, « recommandé » ou « plus tard ».
+function etapeFaceId(u) {
+  const cle = e(K.nomCle());
+  app.innerHTML = `
+    <header class="page-haut" data-sans-transition><div><h1>${g("Bienvenida", "Bienvenido")}, ${e(u.prenom)}</h1><p class="page-sous">Ton compte est créé</p></div></header>
+    <p class="intro">La prochaine fois, entre en une seconde avec ${cle} : plus rapide qu'un code par e-mail, et rien à retenir.</p>
+    <div class="pile">
+      <button class="btn btn-large" data-activer>${ico("visage")} Activer ${cle} (recommandé)</button>
+      <button class="btn btn-doux btn-large" data-plus-tard>Plus tard</button>
+    </div>
+    <p class="petit centre">Tu pourras l'activer quand tu veux dans Ajustes. Le code par e-mail marche toujours.</p>
+    <p class="petit centre" data-message aria-live="polite"></p>`;
+  $("[data-plus-tard]", app).addEventListener("click", () => aller("#/"));
+  $("[data-activer]", app).addEventListener("click", async (ev) => {
+    const b = ev.currentTarget;
+    occuper(b, true);
+    try {
+      const r = await K.ajouterCle();
+      if (r.ok) { toast("C'est activé : la prochaine fois, tu entres en une seconde"); return aller("#/"); }
+      $("[data-message]", app).textContent = K.MESSAGES[r.erreur] || "Ça n'a pas marché. Tu peux réessayer, ou plus tard dans Ajustes.";
+    } finally { occuper(b, false); }
   });
 }
 
