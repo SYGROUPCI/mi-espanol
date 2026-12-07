@@ -2,11 +2,12 @@
 // Stratégie « stale-while-revalidate » : on sert tout de suite la version en cache,
 // et on met le cache à jour en arrière-plan. Les nouveautés apparaissent au lancement suivant.
 // Changer VERSION à chaque mise en ligne force le renouvellement complet du cache.
-const VERSION = "mi-espanol-20261203-1133";
+const VERSION = "mi-espanol-20261207-0222";
 
 const FICHIERS = [
   "./",
   "css/fonts.css",
+  "css/matieres.css",
   "css/style.css",
   "data/index.json",
   "data/situations/01-amis.json",

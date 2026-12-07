@@ -53,7 +53,7 @@ export function seance(racine, items, { titre = "", etape = "", depart = 0, onAv
   onQuitter = finir(onQuitter);
 
   racine.innerHTML = `
-    <div class="seance">
+    <div class="seance cahier">
       <header class="seance-haut">
         <button class="btn-ico" data-quitter aria-label="Quitter">${ico("croix")}</button>
         <div class="barre" role="progressbar" aria-label="Progression" aria-valuemin="0" aria-valuemax="100"><div class="barre-plein"></div></div>
@@ -125,20 +125,27 @@ function piedContinuer(corps, ok, suivant, extra = "") {
 }
 
 // ---------------------------------------------------------------------------
-// Flashcard : la phrase, on touche pour voir la traduction, puis « Pas encore » / « Je savais ».
+// Flashcard : une fiche bristol. Recto, la phrase ; on la touche, elle se retourne ; puis « Pas encore » / « Je savais ».
+// La face cachée est en visibility:hidden (voir matieres.css) : un lecteur d'écran ne lit que la face visible.
 function carte(corps, it, { resultat, suivant, remettre }) {
   const p = ph(it.id);
   const cachee = S.get().reglages.traductionCachee;
   corps.innerHTML = `
     <div class="consigne-ligne"><p class="consigne">${it.nouveau ? '<span class="pastille">Nouvelle phrase</span>' : "Tu te souviens ?"}</p>${V.bouton(p.es, { classe: "btn-voix-large" })}</div>
     <button class="carte ${cachee ? "" : "retournee"}" data-carte>
-      <span class="carte-es">${e(p.es)}</span>
-      ${pron(p)}
-      <span class="carte-verso">
-        <span class="carte-fr">${e(p.fr)}</span>
-        ${p.note ? `<span class="carte-note">${e(p.note)}</span>` : ""}
+      <span class="carte-corps">
+        <span class="face recto">
+          <span class="carte-es" lang="es">${e(p.es)}</span>
+          ${pron(p)}
+          <span class="carte-indice">Touche la fiche pour la retourner</span>
+        </span>
+        <span class="face verso">
+          <span class="carte-rappel" lang="es">${e(p.es)}</span>
+          ${cachee ? "" : pron(p)}
+          <span class="carte-fr">${e(p.fr)}</span>
+          ${p.note ? `<span class="carte-note">${e(p.note)}</span>` : ""}
+        </span>
       </span>
-      <span class="carte-indice">Touche pour voir la traduction</span>
     </button>
     <div class="rangee choix-carte" ${cachee ? "hidden" : ""}>
       <button class="btn btn-doux" data-non>${it.nouveau ? "À revoir" : "Pas encore"}</button>
@@ -148,7 +155,7 @@ function carte(corps, it, { resultat, suivant, remettre }) {
   const choix = corps.querySelector(".choix-carte");
   if (auto()) setTimeout(() => V.parler(p.es), 250);
   c.onclick = () => {
-    c.classList.add("retournee");
+    c.classList.toggle("retournee");
     choix.hidden = false;
   };
   corps.querySelector("[data-oui]").onclick = () => {

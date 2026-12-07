@@ -1,6 +1,6 @@
 // Pages légales : les textes sont des fichiers Markdown dans legal/fr et legal/es,
 // affichés ici avec un petit lecteur (titres, paragraphes, listes, tableaux, gras, italique, liens).
-import { $, e, ico, apresTransition } from "./ui.js";
+import { $, e, ico } from "./ui.js";
 
 export const PAGES = {
   mentions:        { fichier: "legal/fr/mentions-legales.md", titre: "Mentions légales" },
@@ -89,7 +89,6 @@ export async function ecranLegal(app, page, { montrerNav }) {
     const rep = await fetch(p.fichier);
     if (!rep.ok) throw new Error(String(rep.status));
     const md = await rep.text();
-    await apresTransition();   // pas de changement de page pendant la transition d'écran (plantage WebKit)
     const article = $(".legal", app);
     if (!article) return;
     // Le titre de la page est déjà en haut : on retire le premier titre du fichier.

@@ -1,57 +1,58 @@
 /* Mi Español — « Credencial » : la credencial du pèlerin de Logroño.
-   Encre violette (sa couleur), flèche jaune du Camino, papier lilas.
+   Encre violette (sa couleur), flèche jaune du Camino, papier crème de la Maison (elibangoura.com).
+   Ce fichier : mise en page et interface. Les matières (toile, papier, bristol, encre) : matieres.css.
    Libreta (manuscrit) pour ses espaces intimes, Cartel (affiche de fête) pour les victoires. */
 
 /* ---------- Clair ---------- */
 :root {
-  --papier: #F6F3FA;
-  --papier-2: #EDE7F6;
-  --surface: #FFFFFF;
-  --trait: #E1D8EE;
-  --trait-fort: #8E80AA;
-  --encre: #1D1630;
-  --encre-2: #463C5E;
-  --gris: #6B6480;
-  --violet: #4B2A86;
+  --papier: #FFF8E6;
+  --papier-2: #F3E7CE;
+  --surface: #FFFDF6;
+  --trait: #E4D6B9;
+  --trait-fort: #857795;
+  --encre: #2A1D36;
+  --encre-2: #4A3B58;
+  --gris: #655573;
+  --violet: #4B1F72;
   --violet-vif: #6B3FC4;
-  --violet-doux: #ECE4FA;
+  --violet-doux: #F0E4F2;
   --jaune: #F2B705;
   --jaune-encre: #2B2000;
-  --postit: #FFF2A6;
-  --ligne: #E3DCF0;
-  --vert: #1B7F52;
-  --vert-doux: #E1F3EA;
-  --rouge: #B3203F;
-  --rouge-doux: #FBE5EA;
+  --postit: #FFEE9C;
+  --ligne: rgba(91, 42, 134, .16);
+  --vert: #17683F;
+  --vert-doux: #E6EFD9;
+  --rouge: #A01C3A;
+  --rouge-doux: #F9E3DC;
   --raisin: #3E1A5C;
-  --ombre: 0 1px 2px rgba(29, 22, 48, .05), 0 10px 30px -12px rgba(75, 42, 134, .18);
-  --verre: rgba(246, 243, 250, .97);
+  --ombre: 0 1px 1px rgba(70, 45, 20, .10), 0 8px 16px -8px rgba(70, 45, 20, .28);
+  --verre: #FFF8E6;
   color-scheme: light;
 }
 
 /* ---------- Sombre : une nuit violette, pas un noir neutre ---------- */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="clair"]) {
-    --papier: #17122A; --papier-2: #1E1836; --surface: #211A3A; --trait: #342B52; --trait-fort: #6F6496;
+    --papier: #1D1629; --papier-2: #2A2139; --surface: #2B223B; --trait: #40345A; --trait-fort: #83769F;
     --encre: #EFEAF7; --encre-2: #CFC6E6; --gris: #A99FC0;
     --violet: #C7B3FF; --violet-vif: #B394FF; --violet-doux: #2D2450;
-    --postit: #3A3216; --ligne: #2C2448;
+    --postit: #3A3216; --ligne: rgba(190, 165, 235, .15);
     --vert: #5BD3A2; --vert-doux: #163528; --rouge: #FF8CA3; --rouge-doux: #3D1A27;
     --raisin: #2A1145;
     --ombre: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px -14px rgba(0, 0, 0, .7);
-    --verre: rgba(23, 18, 42, .97);
+    --verre: #1D1629;
     color-scheme: dark;
   }
 }
 :root[data-theme="sombre"] {
-  --papier: #17122A; --papier-2: #1E1836; --surface: #211A3A; --trait: #342B52; --trait-fort: #6F6496;
+  --papier: #1D1629; --papier-2: #2A2139; --surface: #2B223B; --trait: #40345A; --trait-fort: #83769F;
   --encre: #EFEAF7; --encre-2: #CFC6E6; --gris: #A99FC0;
   --violet: #C7B3FF; --violet-vif: #B394FF; --violet-doux: #2D2450;
-  --postit: #3A3216; --ligne: #2C2448;
+  --postit: #3A3216; --ligne: rgba(190, 165, 235, .15);
   --vert: #5BD3A2; --vert-doux: #163528; --rouge: #FF8CA3; --rouge-doux: #3D1A27;
   --raisin: #2A1145;
   --ombre: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px -14px rgba(0, 0, 0, .7);
-  --verre: rgba(23, 18, 42, .97);
+  --verre: #1D1629;
   color-scheme: dark;
 }
 
@@ -348,18 +349,6 @@ input:focus, textarea:focus { border-color: var(--violet-vif); }
 .consigne-2 { font-weight: 700; }
 .pastille { display: inline-block; background: var(--jaune); color: var(--jaune-encre); font-weight: 700; font-size: .8rem; padding: 4px 12px; border-radius: 999px; font-family: var(--texte); }
 
-.carte {
-  display: grid; gap: 10px; place-content: center; text-align: center; width: 100%; min-height: clamp(260px, 42vh, 360px);
-  border: 0; border-radius: 24px; background: var(--surface); padding: 28px 22px; box-shadow: var(--ombre);
-}
-.carte-es { font-family: var(--titre); font-size: clamp(1.55rem, 1.3rem + 1.2vw, 2rem); line-height: 1.25; }
-.carte-verso { display: none; gap: 6px; border-top: 1.5px dashed var(--trait-fort); padding-top: 16px; margin-top: 6px; }
-.carte.retournee .carte-verso { display: grid; }
-.carte.retournee .carte-indice { display: none; }
-.carte-fr { font-size: 1.15rem; color: var(--encre-2); }
-.carte-note { font-size: .88rem; color: var(--gris); }
-.carte-indice { font-size: .86rem; color: var(--gris); margin-top: 10px; }
-
 .enonce { background: var(--surface); border-radius: 22px; padding: 22px; text-align: center; display: grid; gap: 6px; box-shadow: var(--ombre); }
 .enonce-texte { font-family: var(--titre); font-size: clamp(1.3rem, 1.15rem + .8vw, 1.7rem); line-height: 1.3; }
 .enonce-rapide { background: var(--postit); box-shadow: none; }
@@ -434,7 +423,6 @@ input:focus, textarea:focus { border-color: var(--violet-vif); }
 }
 .vide { text-align: center; padding-top: 30vh; display: grid; gap: 10px; }
 
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
 
 /* ---------- Tablette ---------- */
 @media (min-width: 720px) {
@@ -462,12 +450,11 @@ input:focus, textarea:focus { border-color: var(--violet-vif); }
   .nav a { display: flex; gap: 12px; align-items: center; font-size: .98rem; padding: 11px 14px; border-radius: 12px; }
   .nav a:hover { color: var(--encre); }
   .sellos { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .liste-phrases { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
   .toast { bottom: 32px; left: calc(50% + var(--nav-l) / 2); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; transition: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
 /* Sur ordinateur, le menu de gauche reste toujours visible. */

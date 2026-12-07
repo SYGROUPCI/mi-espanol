@@ -9,7 +9,7 @@ import * as K from "./compte.js";
 import * as N from "./notifs.js";
 import * as Son from "./son.js";
 import * as P from "./profil.js";
-import { $, $$, e, ico, remplirIcones, toast, modale, confirmer, melanger, auHasard, noterTransition, apresTransition } from "./ui.js";
+import { $, $$, e, ico, remplirIcones, toast, modale, confirmer, melanger, auHasard } from "./ui.js";
 
 const app = $("#app");
 const nav = $("#nav");
@@ -149,31 +149,20 @@ async function demarrer() {
 
 // ---------------------------------------------------------------------------
 // Navigation par l'adresse (#/...)
+// Pas de View Transitions : WebKit (Safari) y plante (constaté le 07/12 : 6 essais sur 6 en moins de 15 passages,
+// jamais sans). À la place, un voile de papier s'efface sur le nouvel écran (matieres.css, « arrive »).
 function router() {
-  const doux = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // L'écran se décide au moment où il est dessiné (et pas au moment du clic) : si deux changements
-  // d'écran se suivent très vite, c'est toujours l'adresse actuelle qui gagne.
-  const rendre = () => {
-    nav.classList.remove("nav-cachee", "nav-clavier");
-    ecranPour(location.hash)();
-    window.scrollTo(0, 0);
-    // Lecteur d'écran : on annonce le titre du nouvel écran (au lieu de relire toute la page).
-    const h = app.querySelector("h1");
-    if (h && $("#modale").hidden) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
-  };
-  // Transition douce entre deux écrans quand le navigateur sait le faire (Safari 18+, Chrome).
-  // Pas de transition vers ou depuis les pages légales : WebKit y plante par moments (constaté en test,
-  // jamais sans transition). L'effet est décoratif : le texte s'affiche directement.
-  const legal = /^#\/legal/.test(location.hash) || !!app.querySelector(".legal");
-  // Idem en quittant les étapes « Ton code » et « Face ID » (dessinées sans changer d'adresse) : plantages
-  // WebKit intermittents constatés en test le 03/12, jamais sans transition.
-  const etapeCompte = !!app.querySelector("[data-sans-transition]");
-  if (doux && !legal && !etapeCompte && document.startViewTransition && !app.querySelector(".chargement")) {
-    const t = document.startViewTransition(rendre);
-    for (const pr of [t.ready, t.finished, t.updateCallbackDone]) pr?.catch(() => {});   // transition sautée : rien de grave
-    noterTransition(t.finished);
-  } else rendre();
+  nav.classList.remove("nav-cachee", "nav-clavier");
+  ecranPour(location.hash)();
+  window.scrollTo(0, 0);
+  // Lecteur d'écran : on annonce le titre du nouvel écran (au lieu de relire toute la page).
+  const h = app.querySelector("h1");
+  if (h && $("#modale").hidden) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+  app.classList.remove("arrive");
+  void app.offsetWidth;   // relance l'animation
+  app.classList.add("arrive");
 }
+app.addEventListener("animationend", (ev) => { if (ev.animationName === "voile") app.classList.remove("arrive"); });
 
 function ecranPour(hash) {
   const [route, arg] = hash.replace(/^#\/?/, "").split("?")[0].split("/");
@@ -304,20 +293,24 @@ function sello(s, k, ferme = false) {
   const v = vues(s).length, n = s.phrases.length;
   const fini = v === n;
   const etat = fini ? "sellado" : v ? "en-curso" : "nuevo";
+  // k = null : le grand tampon de la leçon, sans lien (on y est déjà).
+  const [debut, fin] = k === null
+    ? [`<div class="sello sello-${etat} sello-lecon" role="img" data-rot="${fini ? -7 : 0}"`, "div"]
+    : [`<a class="sello sello-${etat}" href="#/situation/${e(s.id)}" data-rot="${fini ? ROTATIONS[k % ROTATIONS.length] : 0}"`, "a"];
   return `
-    <a class="sello sello-${etat}" href="#/situation/${e(s.id)}" data-rot="${fini ? ROTATIONS[k % ROTATIONS.length] : 0}"
+    ${debut}
        aria-label="${e(s.titre)} : ${fini ? "terminée" : `${v} phrases vues sur ${n}`}">
       <svg class="sello-svg" viewBox="0 0 100 100" aria-hidden="true">
         <circle class="sello-piste" cx="50" cy="50" r="46" />
         ${fini
-          ? `<circle class="sello-encre" cx="50" cy="50" r="46" /><circle class="sello-encre fin" cx="50" cy="50" r="39" />`
+          ? `<circle class="sello-encre" cx="50" cy="50" r="46" /><circle class="sello-encre grain" cx="50" cy="50" r="41.6" /><circle class="sello-encre fin" cx="50" cy="50" r="38" />`
           : `<circle class="sello-progres" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="${Math.round((v / n) * 100)} 100" transform="rotate(-90 50 50)" />`}
       </svg>
       <span class="sello-txt">
         <strong>${e(nomCourt(s))}</strong>
         <span>${fini ? "Sellado" : v ? `${v} / ${n}` : "Nuevo"}</span>
       </span>
-    </a>`;
+    </${fin}>`;
 }
 
 function accueil() {
@@ -336,7 +329,8 @@ function accueil() {
   const TRAMOS = ["Repaso", "Novedades", "Práctica"];
 
   app.innerHTML = `
-    <div class="accueil">
+    <div class="accueil cahier">
+      <div class="page page-g">
       <header class="credencial-haut">
         <div>
           <p class="credencial-sur">Credencial de</p>
@@ -390,7 +384,9 @@ function accueil() {
           <div><dt>Etapas completas</dt><dd>${etat.defisFaits}</dd></div>
         </dl>
       </div>
+      </div>
 
+      <div class="page page-d">
       <section>
         <div class="titre-section">
           <h2>Tus sellos</h2>
@@ -411,6 +407,7 @@ function accueil() {
         }).join("")}
       </section>
       ${LIENS_LEGAUX}
+      </div>
     </div>`;
 
   $$("[data-rot]", app).forEach((el) => el.style.setProperty("--rot", el.dataset.rot + "deg"));
@@ -436,9 +433,11 @@ function bienvenue() {
     <div class="bienvenue">
       <div class="couverture">
         <svg class="couverture-fleche" viewBox="0 0 120 60" aria-hidden="true"><path d="M8 30h78M64 10l24 20-24 20" /></svg>
-        <p class="credencial-sur">Credencial de</p>
-        <h1 class="credencial-nom">${e(etat.prenom)}</h1>
-        <p class="couverture-lieu">Logroño, La Rioja</p>
+        <div class="etiquette">
+          <p class="credencial-sur">Credencial de</p>
+          <h1 class="credencial-nom">${e(etat.prenom)}</h1>
+          <p class="couverture-lieu">Logroño, La Rioja</p>
+        </div>
       </div>
       <p>Chaque jour, une minute suffit. Un tampon pour chaque situation de ta vie ici.</p>
       <button class="btn btn-large" data-go>Empezar mi primera etapa</button>
@@ -468,9 +467,11 @@ function bienvenuePublique() {
     <div class="bienvenue">
       <div class="couverture">
         <svg class="couverture-fleche" viewBox="0 0 120 60" aria-hidden="true"><path d="M8 30h78M64 10l24 20-24 20" /></svg>
-        <p class="credencial-sur">Credencial de</p>
-        <h1 class="credencial-nom" data-apercu-nom>${e(etat.prenom || "…")}</h1>
-        <p class="couverture-lieu" data-apercu-ville>${e(etat.villeEs || "España")}</p>
+        <div class="etiquette">
+          <p class="credencial-sur">Credencial de</p>
+          <h1 class="credencial-nom" data-apercu-nom>${e(etat.prenom || "…")}</h1>
+          <p class="couverture-lieu" data-apercu-ville>${e(etat.villeEs || "España")}</p>
+        </div>
       </div>
       <p>L'espagnol de la vraie vie en Espagne : la mairie, le médecin, le travail, les voisins. Une minute par jour suffit, et un tampon pour chaque situation.</p>
       <form class="pile" data-bienvenue autocomplete="off">
@@ -733,7 +734,7 @@ async function celebrerSellos() {
       <div class="nuevo-sello">
         <p class="cartel-sur">Nuevo sello</p>
         <div class="sello sello-sellado sello-geant" aria-hidden="true">
-          <svg class="sello-svg" viewBox="0 0 100 100"><circle class="sello-encre" cx="50" cy="50" r="46" /><circle class="sello-encre fin" cx="50" cy="50" r="39" /></svg>
+          <svg class="sello-svg" viewBox="0 0 100 100"><circle class="sello-encre" cx="50" cy="50" r="46" /><circle class="sello-encre grain" cx="50" cy="50" r="41.6" /><circle class="sello-encre fin" cx="50" cy="50" r="38" /></svg>
           <span class="sello-txt"><strong>${e(nomCourt(s))}</strong><span>Sellado</span></span>
         </div>
         <p>Tu as découvert toutes les phrases de « ${e(s.titre)} ». Ce tampon est à toi.</p>
@@ -793,6 +794,8 @@ function ecranSituation(id, onglet = "phrases") {
   const onglets = [["phrases", "Phrases"], ["dialogues", "Dialogues"], ["grammaire", "Grammaire"], ["expressions", "Expressions"]];
 
   app.innerHTML = `
+    <div class="cahier lecon">
+    <div class="page page-g">
     <header class="page-haut">
       <a class="btn-ico" href="#/" aria-label="Retour">${ico("retour")}</a>
       <div>
@@ -806,11 +809,17 @@ function ecranSituation(id, onglet = "phrases") {
       <button class="btn btn-doux" data-pratiquer ${v < 4 ? "disabled" : ""}>S'entraîner</button>
     </div>
     ${v < 4 ? `<p class="petit centre">L'entraînement s'ouvre après 4 phrases découvertes.</p>` : ""}
+    ${sello(s, null)}
+    </div>
+    <div class="page page-d">
     <div class="onglets" role="tablist">
       ${onglets.map(([k, l]) => `<button role="tab" aria-selected="${k === onglet}" class="${k === onglet ? "actif" : ""}" data-onglet="${k}">${l}</button>`).join("")}
     </div>
-    <section class="onglet-contenu">${contenuOnglet(s, onglet, cachee)}</section>`;
+    <section class="onglet-contenu">${contenuOnglet(s, onglet, cachee)}</section>
+    </div>
+    </div>`;
 
+  $$("[data-rot]", app).forEach((el) => el.style.setProperty("--rot", el.dataset.rot + "deg"));
   $("[data-apprendre]", app).onclick = () => aller(`#/apprendre/${s.id}`);
   $("[data-pratiquer]", app).onclick = () => aller(`#/pratiquer/${s.id}`);
   $$("[data-onglet]", app).forEach((b) => (b.onclick = () => ecranSituation(id, b.dataset.onglet)));
@@ -915,6 +924,8 @@ function carnet() {
   montrerNav("carnet");
   const etat = S.get();
   app.innerHTML = `
+    <div class="cahier mi-libreta">
+    <div class="page page-g">
     <header class="page-haut"><div><h1>Mi libreta</h1><p class="page-sous">Mon carnet</p></div></header>
     <p class="intro">Une phrase entendue dans la rue, au travail, à la télé ? Note-la ici : elle rejoindra tes révisions.</p>
     <form class="postit" data-ajout autocomplete="off">
@@ -923,6 +934,8 @@ function carnet() {
       <label>Une note, si tu veux<input name="note" placeholder="Entendu au bar en bas de chez moi"></label>
       <button class="btn">${ico("plus")} Apuntar</button>
     </form>
+    </div>
+    <div class="page page-d">
     ${etat.carnet.length ? `
       <div class="rangee"><button class="btn btn-doux" data-reviser>Repasar mi libreta (${etat.carnet.length})</button></div>
       <ul class="libreta">
@@ -931,7 +944,9 @@ function carnet() {
             ${V.bouton(p.es)}<span class="phrase-txt"><span class="manuscrit-es">${e(p.es)}</span><span class="fr">${e(p.fr)}</span>${p.note ? `<span class="note">${e(p.note)}</span>` : ""}</span>
             <button class="btn-ico" data-suppr="${e(p.id)}" aria-label="Supprimer">${ico("poubelle")}</button>
           </li>`).join("")}
-      </ul>` : `<div class="libreta libreta-vide"><p class="manuscrit">Ta libreta attend sa première phrase.</p></div>`}`;
+      </ul>` : `<div class="libreta libreta-vide"><p class="manuscrit">Ta libreta attend sa première phrase.</p></div>`}
+    </div>
+    </div>`;
 
   $("[data-ajout]", app).onsubmit = (ev) => {
     ev.preventDefault();
@@ -985,6 +1000,7 @@ function reglages() {
   montrerNav("reglages");
   const etat = S.get();
   app.innerHTML = `
+    <div class="cahier colonnes">
     <header class="page-haut"><div><h1>Ajustes</h1><p class="page-sous">Réglages</p></div></header>
     <section class="bloc">
       <h2>Affichage</h2>
@@ -1070,7 +1086,8 @@ function reglages() {
       <button class="btn btn-danger" data-effacer>Tout recommencer à zéro</button>
     </section>
     <p class="petit centre">Mi Español · fait avec amour, phrase par phrase.</p>
-    ${LIENS_LEGAUX}`;
+    ${LIENS_LEGAUX}
+    </div>`;
 
   $("[data-prenom]", app).onchange = (ev) => {
     const v = ev.target.value.trim();
@@ -1152,8 +1169,7 @@ function reglages() {
         x.setAttribute("aria-checked", x === b);
       });
     };
-    if (document.startViewTransition) document.startViewTransition(changer);
-    else changer();
+    changer();
   }));
   // Mon profil : enregistré tout de suite, et les phrases se réaccordent.
   const apercu = () => {
@@ -1276,8 +1292,7 @@ function ecranCompte(dejaDemande = false) {
   const etatCode = K.codeEmailConnu();
   if (etatCode === null && !dejaDemande) {
     app.innerHTML = `<p class="chargement">Un instant…</p>`;
-    K.codeEmailDisponible().then(async () => {
-      await apresTransition();
+    K.codeEmailDisponible().then(() => {
       if (!/^#\/compte/.test(location.hash) || !app.querySelector(".chargement")) return;
       ecranCompte(true);
       // Comme le routeur : le lecteur d'écran annonce le titre du nouvel écran.
@@ -1472,7 +1487,7 @@ function ecranCompteEmail() {
 // Étape « Ton code » : 6 chiffres, valable 10 minutes, 5 essais. attente : secondes avant de pouvoir renvoyer.
 function etapeCode(email, inscription, attente = 60, avis = "") {
   app.innerHTML = `
-    <header class="page-haut" data-sans-transition>
+    <header class="page-haut">
       <a class="btn-ico" href="#/compte" data-retour aria-label="Retour">${ico("retour")}</a>
       <div><h1>Ton code</h1><p class="page-sous">Envoyé par e-mail</p></div>
     </header>
@@ -1558,7 +1573,7 @@ function etapeCode(email, inscription, attente = 60, avis = "") {
 function etapeFaceId(u) {
   const cle = e(K.nomCle());
   app.innerHTML = `
-    <header class="page-haut" data-sans-transition><div><h1>${g("Bienvenida", "Bienvenido")}, ${e(u.prenom)}</h1><p class="page-sous">Ton compte est créé</p></div></header>
+    <header class="page-haut"><div><h1>${g("Bienvenida", "Bienvenido")}, ${e(u.prenom)}</h1><p class="page-sous">Ton compte est créé</p></div></header>
     <p class="intro">La prochaine fois, entre en une seconde avec ${cle} : plus rapide qu'un code par e-mail, et rien à retenir.</p>
     <div class="pile">
       <button class="btn btn-large" data-activer>${ico("visage")} Activer ${cle} (recommandé)</button>
@@ -1583,7 +1598,6 @@ async function afficherDuo() {
   const place = $("[data-duo]", app);
   if (!place) return;
   const d = await K.duo();
-  await apresTransition();
   if (!d || !document.body.contains(place)) return;
   const jours = S.serieActuelleDe ? S.serieActuelleDe(d.serie) : d.serie.jours;
   place.innerHTML = `

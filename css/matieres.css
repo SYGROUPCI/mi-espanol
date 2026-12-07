@@ -1,0 +1,526 @@
+/* Mi Español · Les matières du cahier
+   Toile, papier coton ligné, fiche bristol, rubans, tampons à l'encre : tout est dessiné en CSS et en petits SVG, aucune image.
+   Le papier, les lignes, la marge rouge et le noyer sont ceux d'elibangoura.com (site/matieres.css, « on entre par un cahier clair »).
+   Règle de la Maison : du relief pour ce qu'on peut toucher, le reste est imprimé à plat. Chargée après style.css. */
+
+:root {
+  /* Le coton : un bruit éclairé en biais, gardé seulement dans ses creux (même recette que la Maison) */
+  --coton: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='c' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.42 .5' numOctaves='3' seed='8' stitchTiles='stitch'/><feDiffuseLighting surfaceScale='.62' diffuseConstant='1' lighting-color='white'><feDistantLight azimuth='225' elevation='62'/></feDiffuseLighting><feColorMatrix values='0 0 0 0 .36  0 0 0 0 .25  0 0 0 0 .12  -.62 0 0 0 .555'/></filter><rect width='240' height='240' filter='url(%23c)'/></svg>");
+  --bois: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='200'><filter id='b' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.009 .16' numOctaves='4' seed='12' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .12  0 0 0 0 .05  0 0 0 0 .01  1.9 0 0 0 -.72'/></filter><rect width='320' height='200' filter='url(%23b)'/></svg>");
+  /* L'encre d'un tampon : pleine presque partout, mangée par endroits */
+  --encrage: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='e' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.38' numOctaves='2' seed='5' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.6 0 0 0 2.25'/></filter><rect width='180' height='180' filter='url(%23e)'/></svg>");
+  /* La toile de la couverture : une trame serrée */
+  --toile: repeating-linear-gradient(0deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(255, 255, 255, .08) 0 1px, transparent 1px 3px);
+  --couverture: #4B1F72;
+
+  --pas: 2rem;                                   /* l'écart entre deux lignes : 32 px, comme la Maison */
+  --pg: clamp(28px, 9.5vw, 46px);                /* bord gauche de la page → texte (la marge rouge passe entre les deux) */
+  --pd: clamp(14px, 4.4vw, 24px);
+  --marge-rouge: rgba(200, 60, 90, .5);
+  --creux: 70, 45, 20;                           /* la teinte des ombres sur le papier */
+  --tranche: #D9CAA9;                            /* l'épaisseur visible d'un papier */
+  --tranche-2: #C4B28C;
+  --arete: rgba(255, 255, 255, .9);              /* la lumière sur l'arête du haut */
+  --touche: #4B1F72; --touche-bord: #2A0D43; --touche-texte: #FFF8E6;
+  --fluo: #FFD24D; --spirale: #5B2A86; --reflet: rgba(255, 255, 255, .3);
+  --lignes: repeating-linear-gradient(0deg, transparent 0 calc(var(--pas) - 1px), var(--ligne) calc(var(--pas) - 1px) var(--pas));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) {
+    --marge-rouge: rgba(255, 130, 155, .38); --creux: 0, 0, 0; --tranche: #171022; --tranche-2: #0F0A18; --arete: rgba(255, 255, 255, .12);
+    --touche: #C7B3FF; --touche-bord: #7E66C4; --touche-texte: #1D1629; --fluo: #8A6A0C; --couverture: #3A1859; --spirale: #9C7BD0; --reflet: rgba(255, 255, 255, .06);
+  }
+}
+:root[data-theme="sombre"] {
+  --marge-rouge: rgba(255, 130, 155, .38); --creux: 0, 0, 0; --tranche: #171022; --tranche-2: #0F0A18; --arete: rgba(255, 255, 255, .12);
+  --touche: #C7B3FF; --touche-bord: #7E66C4; --touche-texte: #1D1629; --fluo: #8A6A0C; --couverture: #3A1859; --spirale: #9C7BD0; --reflet: rgba(255, 255, 255, .06);
+}
+
+/* ============================== 1. Le cahier ============================== */
+/* Téléphone : l'écran est une page de droite. La reliure est contre le bord gauche, la marge rouge juste avant le texte. */
+#app {
+  position: relative; isolation: isolate; min-height: 100vh; min-height: 100dvh;
+  padding-left: calc(env(safe-area-inset-left) + var(--pg)); padding-right: calc(env(safe-area-inset-right) + var(--pd));
+  background: var(--lignes) 0 -5px, var(--coton), var(--papier);
+}
+/* La marge et l'ombre de la reliure passent par-dessus les lignes, sous les objets posés */
+#app::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(var(--creux), .30), rgba(var(--creux), .10) 9px, rgba(var(--creux), 0) 26px),
+    linear-gradient(90deg, transparent calc(var(--pg) - 11px), var(--marge-rouge) calc(var(--pg) - 11px) calc(var(--pg) - 9.5px), transparent calc(var(--pg) - 9.5px));
+}
+/* Arrivée d'un écran : un voile de papier s'efface */
+#app.arrive::after { content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none; background: var(--papier); opacity: 0; animation: voile .22s ease-out; }
+@keyframes voile { from { opacity: .85; } to { opacity: 0; } }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; align-content: start; min-width: 0; }
+.lecon .page, .mi-libreta .page { gap: 0; }
+.cahier { min-width: 0; }
+
+/* Le texte posé sur le papier s'assoit sur ses lignes : le bloc redessine les siennes, calées sur lui */
+.intro, .liste-phrases, .liste-expressions, .fiche > p {
+  line-height: var(--pas); margin-inline: calc(var(--pg) * -1) calc(var(--pd) * -1); padding-inline: var(--pg) var(--pd);
+  background: var(--lignes) 0 -9px, var(--coton), var(--papier);
+}
+.intro, .fiche > p { max-width: none; }
+.intro { margin-bottom: 22px; }
+.encart + .scenes { margin-top: 20px; }
+
+/* Un trait de surligneur sous le titre, comme sur le passage qui mène ici */
+.credencial-haut .credencial-nom, .page-haut h1 {
+  text-decoration: underline; text-decoration-color: var(--fluo); text-decoration-thickness: .17em;
+  text-underline-offset: .07em; text-decoration-skip-ink: none; -webkit-text-decoration-skip: none;
+}
+.page-haut h1 { line-height: 1.22; overflow-wrap: anywhere; }
+.credencial-haut .credencial-nom { line-height: 1.08; }
+.btn-ico { background: var(--surface); border-color: var(--trait); box-shadow: 0 1px 0 var(--tranche), 0 2px 3px rgba(var(--creux), .18); }
+.btn-ico:active { transform: translateY(1px); box-shadow: none; }
+
+/* ============================== 2. Les touches : une épaisseur, un vrai enfoncement ============================== */
+.btn {
+  --b: var(--touche-bord);
+  border-radius: 9px; background: var(--touche); color: var(--touche-texte);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 4px 0 var(--b), 0 7px 9px -3px rgba(var(--creux), .42);
+  margin-bottom: 4px; transition: transform .07s ease-out, box-shadow .07s ease-out, opacity .2s;
+}
+.btn:active { transform: translateY(4px); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .25), 0 0 0 var(--b), 0 1px 2px rgba(var(--creux), .3); }
+.btn:disabled { opacity: 1; background: var(--papier-2); color: var(--gris); box-shadow: inset 0 0 0 1.5px var(--trait); }
+.btn-doux:not(:disabled), .btn-danger {
+  --b: var(--tranche-2); background: var(--coton), var(--surface); color: var(--encre);
+  box-shadow: inset 0 1px 0 var(--arete), inset 0 0 0 1px var(--trait), 0 4px 0 var(--b), 0 7px 9px -3px rgba(var(--creux), .3);
+}
+.btn-doux:active:not(:disabled), .btn-danger:active { box-shadow: inset 0 2px 4px rgba(var(--creux), .25), inset 0 0 0 1px var(--trait); }
+.btn-danger { color: var(--rouge); }
+.btn-etapa { --b: #000; background: var(--jaune-encre); color: #FFD75A; }
+.btn-cartel { --b: #A87B00; background: var(--jaune); color: var(--jaune-encre); }
+.btn-cartel-doux { --b: #1D0A2E; background: #5A3478; color: #FFF4E6; }
+.btn-ecoute, .btn-envoyer { --b: #43218A; background: var(--violet-vif); }
+.btn-micro { --b: var(--tranche-2); background: var(--violet-doux); color: var(--violet); }
+
+/* ============================== 3. La fiche bristol ============================== */
+.carte { position: relative; z-index: 1; display: block; width: 100%; padding: 0; border: 0; background: none; text-align: center; border-radius: 7px; }
+/* la perspective est dans le mouvement lui-même : sur un bouton, Safari l'ignore */
+.carte-corps { transform: perspective(1500px) translateY(0) rotateY(0deg); display: grid; grid-template-columns: minmax(0, 1fr); transform-style: preserve-3d; transition: transform .62s cubic-bezier(.35, .05, .2, 1); will-change: transform; }
+.carte.retournee .carte-corps { transform: perspective(1500px) translateY(0) rotateY(180deg); }
+.carte:active .carte-corps { transform: perspective(1500px) translateY(3px) rotateY(0deg); transition-duration: .1s; }
+.carte.retournee:active .carte-corps { transform: perspective(1500px) translateY(3px) rotateY(180deg); }
+.face {
+  grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: center; justify-items: center; min-width: 0;
+  min-height: clamp(250px, 42vh, 360px); padding: 54px 22px 30px; border-radius: 7px;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  /* ligne de tête rouge, puis les lignes, sur un carton plus blanc que la page */
+  background:
+    linear-gradient(transparent 41px, var(--marge-rouge) 41px 42.5px, transparent 42.5px),
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--pas) - 1px), var(--ligne) calc(var(--pas) - 1px) var(--pas)) 0 42px no-repeat,
+    var(--coton), var(--surface);
+  /* quatre épaisseurs de carton, puis l'ombre portée sur le cahier */
+  box-shadow: inset 0 1px 0 var(--arete), 0 1px 0 var(--tranche), 0 2px 0 var(--tranche-2), 0 3px 0 var(--tranche), 0 4px 0 var(--tranche-2),
+    0 6px 5px rgba(var(--creux), .28), 0 20px 26px -12px rgba(var(--creux), .5);
+}
+.recto { transition: visibility 0s .31s; }
+.verso { transform: rotateY(180deg); visibility: hidden; transition: visibility 0s .31s; }
+.carte.retournee .recto { visibility: hidden; }
+.carte.retournee .verso { visibility: visible; }
+.face > * { max-width: 100%; overflow-wrap: anywhere; }
+.carte-es { font-family: var(--titre); font-size: clamp(1.55rem, 1.3rem + 1.2vw, 2rem); line-height: 1.28; }
+.carte-rappel { font-weight: 700; color: var(--violet); }
+.carte-fr { font-family: var(--titre); font-size: clamp(1.35rem, 1.2rem + .9vw, 1.7rem); line-height: 1.3; color: var(--encre); }
+.carte-note { font-size: .92rem; color: var(--encre-2); max-width: 40ch; }
+.carte-indice { font-size: .86rem; color: var(--gris); margin-top: 8px; }
+.choix-carte { position: relative; z-index: 1; margin-top: 8px; }
+.pastille { border-radius: 2px 12px 12px 2px; padding: 5px 14px 5px 11px; box-shadow: 0 1px 0 #B98A00, 0 2px 3px rgba(var(--creux), .3); }
+
+/* ============================== 4. Le quiz : des bandes de papier, une correction à l'encre ============================== */
+.enonce {
+  position: relative; z-index: 1; border-radius: 4px; padding: 26px 20px 22px; background: var(--coton), var(--surface);
+  box-shadow: inset 0 1px 0 var(--arete), 0 1px 0 var(--tranche), 0 2px 0 var(--tranche-2), 0 10px 14px -8px rgba(var(--creux), .42);
+}
+/* le morceau d'adhésif qui tient l'énoncé */
+.enonce::before, .etapa::before {
+  content: ""; position: absolute; left: 50%; top: -11px; width: 84px; height: 23px; margin-left: -42px; transform: rotate(-1.6deg);
+  background: linear-gradient(90deg, rgba(255, 255, 255, .25), transparent 12% 88%, rgba(255, 255, 255, .25)), rgba(226, 205, 160, .78);
+  box-shadow: 0 1px 2px rgba(var(--creux), .22);
+}
+.enonce-rapide { background: var(--coton), var(--postit); }
+.option, .tuile {
+  position: relative; z-index: 1; border: 0; border-radius: 5px; background: var(--coton), var(--surface); color: var(--encre);
+  box-shadow: inset 0 1px 0 var(--arete), inset 0 0 0 1px var(--trait), 0 4px 0 var(--tranche-2), 0 7px 8px -3px rgba(var(--creux), .3);
+  margin-bottom: 4px; transition: transform .07s ease-out, box-shadow .07s ease-out; overflow-wrap: anywhere;
+}
+.option:active:not(:disabled), .tuile:active:not(:disabled), .tuile.choisie,
+.option.juste, .option.faux, .tuile.faite {
+  transform: translateY(4px);
+  box-shadow: inset 0 2px 4px rgba(var(--creux), .24), inset 0 0 0 1px var(--trait), 0 0 0 var(--tranche-2), 0 1px 1px rgba(var(--creux), .2);
+}
+/* Juste : entouré à la plume, coché à l'encre verte */
+.option.juste, .option.faux { padding-right: 54px; background: var(--coton), var(--surface); }
+.option.juste { background: var(--coton), var(--vert-doux); }
+.option.juste::before {
+  content: ""; position: absolute; inset: 3px 4px; pointer-events: none; border: 2.5px solid var(--vert);
+  border-radius: 240px 22px 220px 18px / 20px 210px 24px 240px; transform: rotate(-.35deg); animation: plume .42s ease-out both;
+}
+.option.juste::after, .option.faux::after {
+  content: ""; right: 14px; width: 30px; height: 30px; border-radius: 0; background: var(--vert);
+  -webkit-mask: var(--signe) center / contain no-repeat; mask: var(--signe) center / contain no-repeat;
+}
+.option.juste::after { --signe: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'><path d='M3.5 16.5c2.6 1.6 4.8 4.4 6.6 8.4C14 15.6 19.5 8.6 27 4.2' fill='none' stroke='black' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/></svg>"); animation: plume .3s .22s ease-out both; }
+/* Erreur : souligné au crayon rouge, sans crier ; la phrase reste lisible */
+.option.faux { text-decoration: underline wavy; text-decoration-color: var(--rouge); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+.option.faux::after { --signe: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'><path d='M7 7.5c4.500 4.500 9 9.500 15.500 15M22.500 7C17 12 11.500 17.500 7.500 23' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'/></svg>"); background: var(--rouge); }
+@keyframes plume { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(-4px -4px -4px -4px); } }
+
+.tuile.choisie { background: var(--coton), var(--violet-doux); box-shadow: inset 0 2px 4px rgba(var(--creux), .2), inset 0 0 0 2px var(--violet-vif); }
+.tuile.faite { opacity: 1; color: var(--vert); background: var(--coton), var(--vert-doux); }
+.secoue { box-shadow: inset 0 0 0 2px var(--rouge) !important; }
+
+/* L'annotation du professeur, à la main */
+.retour { position: relative; z-index: 1; border-radius: 3px; padding: 14px 16px 12px 18px; background: var(--coton), var(--surface); box-shadow: inset 4px 0 0 var(--vert), 0 1px 0 var(--tranche), 0 8px 12px -8px rgba(var(--creux), .4); }
+.retour-ko { box-shadow: inset 4px 0 0 var(--rouge), 0 1px 0 var(--tranche), 0 8px 12px -8px rgba(var(--creux), .4); }
+.retour-titre { font-family: var(--main); font-weight: 700; font-size: 1.85rem; line-height: 1.1; transform: rotate(-.8deg); transform-origin: left; }
+.retour-signe { display: none; }
+
+/* Écrire : sur les lignes du cahier */
+.ecrire textarea {
+  border: 0; border-radius: 4px; padding: 0 14px; font-size: 1.15rem; line-height: 40px; min-height: 120px; overflow-wrap: anywhere;
+  background: repeating-linear-gradient(180deg, transparent 0 34px, var(--trait-fort) 34px 35px, transparent 35px 40px) local, var(--surface);
+  box-shadow: inset 0 0 0 1px var(--trait-fort), inset 0 2px 5px rgba(var(--creux), .14);
+}
+.ecrire textarea:focus { box-shadow: inset 0 0 0 2px var(--violet-vif), inset 0 2px 5px rgba(var(--creux), .14); }
+.accents button {
+  border: 0; border-radius: 6px; background: var(--coton), var(--surface); margin-bottom: 3px; transition: transform .07s, box-shadow .07s;
+  box-shadow: inset 0 1px 0 var(--arete), inset 0 0 0 1px var(--trait), 0 3px 0 var(--tranche-2), 0 5px 5px -2px rgba(var(--creux), .28);
+}
+.accents button:active { transform: translateY(3px); box-shadow: inset 0 1px 3px rgba(var(--creux), .3), inset 0 0 0 1px var(--trait); }
+
+/* La progression de la séance : un ruban de signet qu'on tire dans le cahier */
+.seance-haut { position: relative; z-index: 1; }
+.barre { height: 14px; border-radius: 2px; overflow: visible; background: color-mix(in srgb, var(--trait-fort) 26%, transparent); box-shadow: inset 0 1px 2px rgba(var(--creux), .3); }
+.barre-plein {
+  position: relative; border-radius: 2px 0 0 2px;
+  background: linear-gradient(rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, .18)), repeating-linear-gradient(90deg, rgba(255, 255, 255, .10) 0 1px, transparent 1px 3px), var(--violet-vif);
+  box-shadow: 0 2px 2px rgba(var(--creux), .3);
+}
+.barre-plein::after { content: ""; position: absolute; left: 100%; top: 0; width: 11px; height: 100%; background: inherit; clip-path: polygon(0 0, 100% 0, 35% 50%, 100% 100%, 0 100%); }
+
+/* ============================== 5. La progression : rubans, étiquettes, tampons ============================== */
+/* La série : un ruban qui dépasse du haut du cahier. Violet quand le jour est fait, pâle sinon. */
+.credencial-haut { position: relative; z-index: 1; }
+.camino {
+  position: relative; isolation: isolate; width: 88px; min-height: 126px; margin: calc((env(safe-area-inset-top) + 26px) * -1) 2px 0 0; padding: calc(env(safe-area-inset-top) + 24px) 6px 26px;
+  text-align: center; filter: drop-shadow(0 3px 2px rgba(var(--creux), .34));
+}
+.camino::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 15px), 0 100%);
+  background: linear-gradient(90deg, rgba(0, 0, 0, .14), rgba(255, 255, 255, .22) 22% 30%, transparent 55%, rgba(0, 0, 0, .16)), repeating-linear-gradient(0deg, rgba(255, 255, 255, .13) 0 1px, transparent 1px 3px), #D9C8E6;
+}
+.camino strong { color: #3B1859; font-size: 2.5rem; }
+.camino span { display: block; color: #3B1859; font-weight: 700; font-size: .8rem; }
+.camino-hoy::before { background-color: #5B2A86; }
+.camino-hoy strong, .camino-hoy span { color: #FFF8E6; }
+
+/* L'étape du jour : le carton jaune du Camino, scotché dans le cahier */
+.etapa {
+  z-index: 1; overflow: visible; border-radius: 4px; padding: 26px 20px 20px; background: var(--coton), linear-gradient(170deg, #F9C62B, var(--jaune) 60%, #E6AC00);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 1px 0 #C99500, 0 2px 0 #A87B00, 0 3px 0 #C99500, 0 6px 5px rgba(var(--creux), .24), 0 18px 22px -12px rgba(var(--creux), .5);
+}
+.etapa-fleche { right: 14px; top: 18px; width: 104px; height: 52px; }
+.etapa-titre { max-width: none; padding-right: 110px; overflow-wrap: anywhere; }
+.tramos li { border-radius: 4px; min-height: 36px; }
+.tramo-marque { border-radius: 3px; }
+.etapa-note { opacity: 1; }
+
+.accueil-grille { display: grid; gap: 24px; }
+
+/* Les chiffres : trois étiquettes d'écolier */
+.chiffres div, .etiquette {
+  position: relative; z-index: 1; border: 0; border-radius: 3px; background: var(--coton), var(--surface); outline: 1.5px solid var(--violet); outline-offset: -5px;
+  box-shadow: 0 1px 0 var(--tranche), 0 2px 2px rgba(var(--creux), .22);
+}
+.chiffres div { padding: 12px 10px 10px 13px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.chiffres dt { line-height: 1.2; overflow-wrap: anywhere; }
+.chiffres dd { color: var(--violet); }
+
+/* Les niveaux : un signet de papier qui sort du bord de la page */
+.niveau-tete { position: relative; z-index: 1; align-items: center; margin: 22px 0 16px; }
+.niveau-tete h3 {
+  margin-left: calc(var(--pg) * -1); padding: 9px 30px 9px var(--pg); color: #FFF8E6; background: linear-gradient(90deg, rgba(0, 0, 0, .34), rgba(0, 0, 0, 0) 22px), var(--toile), #5B2A86;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 50%, 100% 100%, 0 100%);
+}
+
+/* Les tampons : encre violette, double filet, cercle de points, encrage irrégulier */
+.sellos { gap: 20px 10px; }
+.sellos .sello { width: min(100%, 7.4rem); }
+.sellos .sello-txt { padding: 0 2px; }
+.sello-sellado { -webkit-mask: var(--encrage); mask: var(--encrage); }
+.sello-sellado .sello-encre { stroke-width: 3.6; }
+.sellos .sello-sellado .sello-txt strong { font-size: .86rem; }
+.sello-sellado .sello-encre.fin { stroke-width: 1.3; }
+.sello-sellado .sello-encre.grain { stroke-width: 2.4; stroke-dasharray: .1 4.1; stroke-linecap: round; }
+.sello-piste { stroke-width: 1.8; stroke-dasharray: 5 4; }
+/* Le grand tampon de la leçon : sur la page de gauche, quand il y a deux pages */
+.sello-lecon { display: none; }
+.sellos-fermes .sello { opacity: 1; }
+.sellos-fermes .sello-txt strong { color: var(--gris); }
+.sello-nuevo .sello-progres { display: none; }
+@media (hover: hover) { a.sello:hover .sello-txt strong { text-decoration: underline; text-decoration-color: var(--fluo); text-decoration-thickness: 3px; } }
+
+/* ============================== 6. La leçon : des intercalaires ============================== */
+.onglets { position: relative; z-index: 1; gap: 3px; margin: 26px calc(var(--pd) * -1) 0 calc(var(--pg) * -1); padding: 6px var(--pd) 0 var(--pg); border-bottom: 0; box-shadow: inset 0 -1.5px 0 var(--trait-fort); align-items: flex-end; }
+.onglets button {
+  flex: 1 0 auto; min-height: 46px; padding: 8px clamp(5px, 1.7vw, 16px); margin: 0; border: 1.5px solid var(--trait-fort); border-bottom: 0; border-radius: 7px 7px 0 0;
+  font-size: clamp(.8rem, .72rem + .35vw, .96rem); color: #3B2E48; background: linear-gradient(transparent 62%, rgba(70, 45, 20, .12)), var(--c, #F6DFA0);
+}
+.onglets button:nth-child(2) { --c: #E7D6F0; }
+.onglets button:nth-child(3) { --c: #D5E5CB; }
+.onglets button:nth-child(4) { --c: #F3CFC6; }
+.onglets button.actif { min-height: 52px; color: var(--encre); background: var(--coton), var(--papier); }
+.onglet-contenu { padding-top: 14px; }
+.onglet-contenu > .petit { margin-bottom: 10px; }
+.liste-phrases, .liste-expressions { margin-top: 0; }
+.liste-phrases li, .liste-expressions li { border-bottom: 0; }
+.phrase, .liste-expressions li { min-height: calc(var(--pas) * 2); padding: 0; line-height: var(--pas); }
+.phrase-txt { gap: 0; }
+.phrase-txt > * { line-height: var(--pas); overflow-wrap: anywhere; }
+.point { margin-top: 12px; border-radius: 2px; transform: rotate(45deg); }
+.ligne-voix > .btn-voix { align-self: flex-start; margin-top: 8px; }
+.btn-voix { background: var(--violet-doux); box-shadow: inset 0 0 0 1px rgba(75, 31, 114, .16); }
+.bulle, .bulle-ia { border-radius: 4px 14px 14px 14px; position: relative; z-index: 1; }
+.bulle { background: var(--surface); box-shadow: inset 0 0 0 1px var(--trait), 0 2px 3px rgba(var(--creux), .16); }
+.bulle-droite { background: var(--violet-doux); border-radius: 14px 4px 14px 14px; }
+.tableau, .exemple { background: var(--papier); }
+.exemple { border-left-color: var(--fluo); }
+
+/* ============================== 7. Mi libreta : le petit carnet à spirale ============================== */
+.postit { border-radius: 2px 2px 14px 2px / 2px 2px 4px 2px; background: linear-gradient(rgba(var(--creux), .10), transparent 34px), var(--coton), var(--postit); position: relative; z-index: 1; }
+.libreta {
+  position: relative; z-index: 1; --bord: clamp(34px, 11vw, 62px); margin: 18px 0 0; padding: 10px 8px 20px var(--bord); border-radius: 3px 8px 8px 3px;
+  background:
+    radial-gradient(circle at 13px 16px, var(--spirale) 0 4px, color-mix(in srgb, var(--spirale) 30%, transparent) 4.5px 5.5px, transparent 6px) 0 0 / 26px 32px repeat-y,
+    linear-gradient(90deg, rgba(var(--creux), .2), rgba(var(--creux), 0) 34px),
+    linear-gradient(90deg, transparent calc(var(--bord) - 9px), var(--marge-rouge) calc(var(--bord) - 9px) calc(var(--bord) - 7.5px), transparent calc(var(--bord) - 7.5px)),
+    var(--coton), var(--surface);
+  box-shadow: 0 1px 0 var(--tranche), 1px 2px 0 var(--surface), 1px 3px 0 var(--tranche), 2px 4px 0 var(--surface), 2px 5px 0 var(--tranche-2), 0 14px 18px -8px rgba(var(--creux), .45);
+}
+.libreta li { padding: 8px 0; align-items: flex-start; }
+.libreta li + li { border-top: 1.5px solid var(--ligne); }
+.libreta-vide { padding: 24px 18px 28px var(--bord); }
+.libreta li { gap: 8px; }
+.libreta li .btn-voix { align-self: flex-start; }
+.libreta .phrase-txt { flex: 1; }
+.libreta .phrase-txt > * { line-height: 1.35; }
+.libreta .manuscrit-es { line-height: 1.15; }
+.libreta .btn-ico { box-shadow: none; }
+
+/* ============================== 8. Couverture, lettres, fiches de réglages ============================== */
+.couverture {
+  background: linear-gradient(90deg, rgba(0, 0, 0, .4) 0, rgba(0, 0, 0, .04) 12px, rgba(255, 255, 255, .12) 17px, rgba(0, 0, 0, .34) 23px, rgba(0, 0, 0, 0) 34px), radial-gradient(90% 70% at 40% 10%, rgba(230, 200, 255, .22), transparent), var(--toile), var(--couverture) !important;
+  border-radius: 3px 9px 9px 3px; padding: 30px 24px 34px 46px; z-index: 1;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), inset -1px -2px 2px rgba(0, 0, 0, .4), 3px 3px 0 -1px var(--surface), 4px 5px 0 -1px var(--tranche-2), 0 26px 30px -16px rgba(var(--creux), .65);
+}
+.couverture-fleche { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .45)); }
+.etiquette { padding: 22px 20px 18px; outline-width: 2px; outline-offset: -8px; }
+.couverture .etiquette .credencial-sur, .couverture .etiquette .couverture-lieu { color: var(--violet); }
+.couverture .etiquette .credencial-nom { color: var(--encre); margin-bottom: 8px; }
+.bloc, .scene, .duo-carte, .encart { position: relative; z-index: 1; border-radius: 4px; background: var(--coton), var(--surface); box-shadow: inset 0 0 0 1px var(--trait), 0 1px 0 var(--tranche), 0 6px 10px -7px rgba(var(--creux), .4); }
+.encart { background: var(--coton), var(--violet-doux); }
+.duo-carte { border-left: 0; box-shadow: inset 4px 0 0 var(--violet-vif), 0 1px 0 var(--tranche), 0 6px 10px -7px rgba(var(--creux), .4); }
+.scene { transition: transform .07s, box-shadow .07s; box-shadow: inset 0 1px 0 var(--arete), inset 0 0 0 1px var(--trait), 0 4px 0 var(--tranche-2), 0 7px 8px -3px rgba(var(--creux), .3); margin-bottom: 4px; }
+.scene:active { transform: translateY(4px); box-shadow: inset 0 2px 4px rgba(var(--creux), .2), inset 0 0 0 1px var(--trait); }
+input:not([type]), input[type="text"], input[type="email"], .saisie textarea, .champ select, .bloc input[type="time"] {
+  border-radius: 4px 4px 0 0; border: 0; border-bottom: 2px solid var(--trait-fort); background-color: var(--papier); min-height: 48px; min-width: 0; max-width: 100%;
+}
+.champ select {
+  -webkit-appearance: none; appearance: none; width: 100%; padding-right: 36px;
+  background: linear-gradient(45deg, transparent 50%, var(--gris) 50%) calc(100% - 19px) 55% / 7px 7px no-repeat, linear-gradient(-45deg, transparent 50%, var(--gris) 50%) calc(100% - 12.5px) 55% / 7px 7px no-repeat, var(--papier);
+}
+.segment { border-radius: 6px; }
+.segment button { border-radius: 4px; min-height: 44px; }
+.bascule { min-height: 44px; }
+.lien-texte { min-height: 44px; }
+.bloc > .lien, .liens-legaux a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; }
+.bloc > .lien { justify-content: flex-start; }
+.liens-legaux { line-height: 1.4; }
+.scenes { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
+.modale-boite {
+  border-radius: 5px; background-color: var(--surface); background-image: var(--coton); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain;
+  box-shadow: inset 0 1px 0 var(--arete), 0 1px 0 var(--tranche), 0 2px 0 var(--tranche-2), 0 30px 50px -14px rgba(0, 0, 0, .6);
+}
+.modale-lettre {
+  background-image: linear-gradient(90deg, transparent 30px, var(--marge-rouge) 30px 31.5px, transparent 31.5px), linear-gradient(var(--ligne) 1px, transparent 1px), var(--coton);
+  background-size: 100% 100%, 100% 36px, auto; background-position: 0 0, 0 18px, 0 0;
+}
+.cartel { position: relative; z-index: 1; border-radius: 5px; background: var(--coton), radial-gradient(90% 60% at 30% 0%, rgba(255, 220, 255, .14), transparent), var(--raisin); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 2px 0 #1D0A2E, 0 22px 28px -14px rgba(var(--creux), .65); }
+/* Les petits mots : la même cire que le sceau de la Maison */
+.enveloppe { z-index: 1; border-radius: 3px; background: linear-gradient(150deg, var(--reflet), transparent 45%, rgba(90, 60, 20, .12)), var(--coton), var(--papier-2); color: var(--encre-2); box-shadow: 0 1px 0 var(--tranche), 0 2px 0 var(--tranche-2), 0 12px 14px -8px rgba(var(--creux), .45); }
+.enveloppe::before { background-image: linear-gradient(to bottom right, transparent 49%, var(--tranche-2) 50%, transparent 51%), linear-gradient(to bottom left, transparent 49%, var(--tranche-2) 50%, transparent 51%); }
+.cachet {
+  width: 52px; height: 52px; border-radius: 49% 51% 46% 54% / 53% 47% 54% 46%;
+  --bourrelet: radial-gradient(closest-side, transparent 58%, rgba(30, 5, 15, .42) 63%, rgba(255, 220, 228, .30) 69%, transparent 75%);
+  background: var(--bourrelet), radial-gradient(circle at 34% 26%, #A99DB4, #857795 48%, #5D5069);
+  box-shadow: inset 1px 2px 2px rgba(255, 255, 255, .3), inset -2px -3px 4px rgba(0, 0, 0, .35), 0 2px 3px rgba(var(--creux), .5);
+}
+.cachet .ico { filter: drop-shadow(0 1px 0 rgba(255, 165, 180, .45)); }
+.enveloppe.ouverte .cachet { background: var(--bourrelet), radial-gradient(26% 14% at 30% 13%, rgba(255, 232, 236, .7), transparent), radial-gradient(circle at 36% 28%, #B93A55, #8C1D3A 48%, #5A0F24); color: #4A0A1D; }
+
+/* ============================== 9. La barre du bas : le bord de la couverture, des signets de papier ============================== */
+@media (max-width: 1079px) {
+  :root { --nav-h: 60px; }
+  .nav {
+    align-items: stretch; gap: 4px; padding: 0 8px env(safe-area-inset-bottom); border-top: 0; box-shadow: 0 -3px 8px rgba(var(--creux), .26);
+    background: linear-gradient(rgba(255, 255, 255, .20) 0 1px, rgba(0, 0, 0, .22) 1px, rgba(0, 0, 0, 0) 9px), var(--toile), var(--couverture);
+  }
+  .nav a { flex: 1 1 0; min-width: 0; align-content: center; color: #EADFF5; border-radius: 0 0 7px 7px; margin-bottom: 6px; padding: 4px 2px; }
+  .nav a.actif { color: var(--violet); background: linear-gradient(rgba(var(--creux), .22), rgba(var(--creux), 0) 8px), var(--coton), var(--papier); box-shadow: 0 2px 4px rgba(0, 0, 0, .45); }
+  #app { padding-bottom: calc(env(safe-area-inset-bottom) + var(--nav-h) + 34px); }
+}
+.charla { max-width: none; }
+.charla-haut { margin-inline: calc(var(--pg) * -1) calc(var(--pd) * -1); padding-inline: var(--pg) var(--pd); background: var(--coton), var(--papier); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.saisie { padding-inline: 14px; background: var(--coton), var(--papier-2); -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* les accents sur une seule rangée qui glisse : de vraies touches, sans manger la place de la conversation */
+.saisie .accents { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 680px; width: 100%; margin: 0 auto; padding-bottom: 4px; }
+.saisie .accents button { flex: 1 0 44px; max-width: 64px; height: 44px; font-size: 1.1rem; }
+.toast { border-radius: 5px; max-width: calc(100vw - 28px); width: max-content; }
+
+/* ============================== 10. Tablette : le cahier posé sur le bureau ============================== */
+@media (min-width: 720px) {
+  :root { --pg: 66px; --pd: 40px; --lampe: linear-gradient(rgba(255, 225, 185, .10), rgba(20, 6, 0, .30)); --noyer: #6E482B; }
+  body { background: var(--lampe) fixed, var(--bois) 0 0 / 960px 600px, var(--noyer); }
+  #app {
+    margin: 22px auto; min-height: calc(100dvh - 44px); width: calc(100% - 44px); padding-top: 34px; border: 12px solid transparent; border-radius: 10px;
+    background: var(--lignes) 0 -5px padding-box, var(--coton) padding-box, linear-gradient(var(--papier), var(--papier)) padding-box, var(--toile) border-box, linear-gradient(var(--couverture), var(--couverture)) border-box;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35), 0 1px 0 rgba(255, 255, 255, .22), 0 3px 0 #230A38, 0 14px 18px rgba(15, 5, 0, .45), 0 40px 60px -18px rgba(15, 5, 0, .7);
+  }
+  .camino { margin-top: -34px; padding-top: 26px; }
+  .choix-carte { max-width: 460px; width: 100%; margin-inline: auto; }
+  :root[data-theme="sombre"] { --lampe: linear-gradient(rgba(10, 4, 14, .66), rgba(6, 2, 8, .82)); --noyer: #4A2E1B; }
+}
+@media (min-width: 720px) and (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --lampe: linear-gradient(rgba(10, 4, 14, .66), rgba(6, 2, 8, .82)); --noyer: #4A2E1B; } }
+@media (min-width: 720px) and (max-width: 1079px) { #app { margin-bottom: calc(var(--nav-h) + 22px); padding-bottom: 40px; } .chiffres div { min-height: 84px; } }
+
+/* ============================== 11. Ordinateur : le cahier ouvert, deux pages ============================== */
+@media (min-width: 1080px) {
+  :root { --nav-l: 10.5rem; --ouvert: 80rem; }
+  body { padding-left: 0; }
+  #app {
+    width: min(54rem, 100% - var(--nav-l) - 28px); max-width: none; min-height: calc(100dvh - 52px); padding: 40px var(--pd) 48px var(--pg);
+    margin: 26px 0 26px max(var(--nav-l), calc((100% - var(--nav-l) - var(--ouvert)) / 2 + var(--nav-l)));
+  }
+  #app:has(> .cahier) { width: min(var(--ouvert), 100% - var(--nav-l) - 28px); padding-inline: 0; }
+  body:has(.nav[hidden]) #app { margin-inline: auto; }
+  body:has(.nav[hidden]) #app:has(> .cahier) { width: min(var(--ouvert), 100% - 56px); }
+
+  .cahier { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .page { padding-inline: var(--pg) var(--pd); }
+  .page-d { --pg: 62px; --pd: 44px; }
+  .accueil { gap: 0; }
+  .credencial-haut .credencial-nom { font-size: clamp(2.6rem, 1rem + 2.6vw, 3.8rem); }
+  /* deux marges, la tranche des pages de chaque côté, et l'ombre de la reliure au milieu */
+  #app:has(> .cahier)::before {
+    background:
+      repeating-linear-gradient(90deg, var(--tranche) 0 1px, var(--papier) 1px 3px) 0 0 / 9px 100% no-repeat,
+      repeating-linear-gradient(270deg, var(--tranche) 0 1px, var(--papier) 1px 3px) 100% 0 / 9px 100% no-repeat,
+      linear-gradient(90deg, transparent calc(50% - 64px), rgba(var(--creux), .05) calc(50% - 40px), rgba(var(--creux), .20) calc(50% - 9px), rgba(var(--creux), .48) calc(50% - .5px), rgba(var(--creux), .40) calc(50% + 1.5px), rgba(var(--creux), .13) calc(50% + 12px), rgba(var(--creux), .03) calc(50% + 40px), transparent calc(50% + 60px)),
+      linear-gradient(90deg, transparent 54px, var(--marge-rouge) 54px 55.5px, transparent 55.5px),
+      linear-gradient(90deg, transparent calc(50% + 49px), var(--marge-rouge) calc(50% + 49px) calc(50% + 50.5px), transparent calc(50% + 50.5px));
+  }
+  .accueil-grille { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .chiffres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .sellos { grid-template-columns: repeat(auto-fill, minmax(6.3rem, 1fr)); }
+  .page-d .onglets { margin-top: -6px; }
+  .sello-lecon { display: grid; width: min(15rem, 46%); margin: 52px auto 0; z-index: 1; }
+  .sello-lecon .sello-txt strong { font-size: 1.7rem; }
+  .sello-lecon .sello-txt span { font-size: 1rem; }
+  .camino { margin-top: -40px; padding-top: 30px; }
+
+  /* Ajustes : les fiches se répartissent sur les deux pages */
+  .colonnes { display: block; columns: 2; column-gap: 0; }
+  /* (en blocs insécables : sinon WebKit laisse un bout d'ombre en haut de la page de droite) */
+  .colonnes > * { display: inline-grid; width: calc(100% - 110px); vertical-align: top; margin-inline: 64px 46px; }
+  .colonnes > .page-haut { display: inline-flex; }
+  .colonnes > p, .colonnes > nav { display: inline-block; }
+  .colonnes > .page-haut { margin-bottom: 22px; }
+
+  /* Séance : la question à gauche, les réponses à droite */
+  .seance { display: block; max-width: none; }
+  .seance-haut { margin: 0 44px 30px 64px; }
+  .seance-corps { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 20px 0; align-items: start; }
+  .seance-corps > * { margin-inline: 66px 42px; }
+  .seance-corps > .options, .seance-corps > .ecrire, .seance-corps > .retour, .seance-corps > .consigne-2 { grid-column: 2; margin-inline: 64px 46px; }
+  .seance-corps > .options, .seance-corps > .ecrire { grid-row: 1 / span 3; }
+  .seance-corps > .consigne-2 { grid-row: 1; }
+  .seance-corps > .consigne-2 + .options { grid-row: 2 / span 2; }
+  .seance-corps > .retour { grid-row: 4; }
+  .seance .consigne { font-size: 1.6rem; }
+  .seance .enonce { padding: 44px 28px 38px; }
+  .seance .enonce-texte { font-size: 2rem; }
+  .seance .option, .seance .tuile { min-height: 68px; padding: 18px 22px; font-size: 1.12rem; }
+  .face { min-height: clamp(300px, 46vh, 26rem); }
+  .carte-es { font-size: 2.3rem; }
+  .carte-fr { font-size: 2rem; }
+  .carte-rappel, .carte-note { font-size: 1.1rem; }
+  .seance-corps > .relier { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; margin: 0; }
+  .relier-col:first-child { margin: 0 42px 0 66px; }
+  .relier-col:last-child { margin: 0 46px 0 64px; }
+  /* la fiche est posée à cheval sur la reliure */
+  .seance-corps > .consigne-ligne { grid-column: 1; }
+  .seance-corps > .carte { grid-column: 1 / -1; width: min(37rem, 100% - 120px); margin: 0 auto; }
+  .seance-corps > .choix-carte { grid-column: 1 / -1; margin: 10px auto 0; max-width: 30rem; gap: 72px; }
+
+  /* Le menu : des signets de papier glissés dans le bord gauche du cahier */
+  .nav { left: max(0px, calc((100% - var(--nav-l) - var(--ouvert)) / 2)); width: var(--nav-l); padding: 46px 0 0; gap: 10px; background: none; border: 0; pointer-events: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .nav-marque { color: #FFF1DC; padding: 0 0 18px 18px; font-size: 1.05rem; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+  .logo-mini { background: var(--toile), var(--couverture); color: #FFF8E6; border-radius: 5px; box-shadow: 0 2px 4px rgba(0, 0, 0, .45); }
+  .nav a, .nav a.actif {
+    pointer-events: auto; min-height: 48px; margin-left: 26px; padding: 10px 14px; border-radius: 6px 0 0 6px; color: #3B2E48; transition: margin .18s var(--ease);
+    background: linear-gradient(270deg, rgba(40, 20, 5, .34), rgba(40, 20, 5, 0) 20px), var(--coton), #E9D9B8; box-shadow: 0 1px 0 rgba(255, 255, 255, .5) inset, 0 3px 5px rgba(15, 5, 0, .45);
+  }
+  .nav a:hover { margin-left: 18px; color: #2A1D36; }
+  .nav a.actif { margin-left: 8px; color: #4B1F72; background: linear-gradient(270deg, rgba(40, 20, 5, .22), rgba(40, 20, 5, 0) 16px), var(--coton), #FFF8E6; }
+
+  .charla-haut { margin-top: -40px; padding-block: 14px; }
+  .saisie, body:has(.nav[hidden]) .saisie { left: 50%; right: auto; width: min(54rem - 24px, 100% - var(--nav-l) - 52px); transform: translateX(-50%); padding-inline: var(--pg) var(--pd); box-shadow: 0 -1px 0 var(--trait), 0 -10px 16px -12px rgba(var(--creux), .5); border-top: 0; }
+  .saisie-ligne, .saisie .accents { max-width: none; }
+  .toast { left: 50%; }
+}
+/* La page de gauche reste sous les yeux pendant qu'on lit la liste, si l'écran est assez haut */
+@media (min-width: 1080px) and (min-height: 700px) { .lecon .page-g { position: sticky; top: 40px; } #app:has(> .lecon)::before { z-index: 1; } }
+
+/* ============================== 12. Grands écrans : le cahier garde sa présence ============================== */
+@media (min-width: 1800px) { html { font-size: 18px; } body { font-size: 19px; } }
+@media (min-width: 2300px) { html { font-size: 24px; } body { font-size: 25px; } .btn, .seance .option { min-height: 76px; } .btn-voix, .btn-ico { width: 60px; height: 60px; } .ico { width: 30px; height: 30px; } .seance .option { font-size: 1.12rem; } }
+
+@media (max-width: 380px) { .sellos .sello-txt strong { font-size: .9rem; } .sellos .sello-sellado .sello-txt strong { font-size: .8rem; } }
+/* Très étroit (320 px et moins, ou zoom de 400 à 500 %) : on rend la place au texte */
+@media (max-width: 340px) {
+  :root { --pg: 24px; --pd: 12px; }
+  .rangee { flex-wrap: wrap; }
+  .rangee > .btn { flex: 1 1 100%; }
+  .chiffres { grid-template-columns: minmax(0, 1fr); }
+  .sellos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .etapa-fleche { position: static; width: 76px; height: 38px; }
+  .etapa-titre { padding-right: 0; }
+  .credencial-haut { gap: 8px; }
+  .credencial-haut .credencial-nom { font-size: 2.1rem; }
+  .camino { width: 76px; }
+  .camino strong { font-size: 2.1rem; }
+  .seance-haut { flex-wrap: wrap; }
+  .seance-titre { order: 3; width: 100%; }
+  .relier { gap: 8px; }
+  .segment { grid-template-columns: minmax(0, 1fr); }
+  .nav a { font-size: .62rem; }
+}
+@media (max-width: 280px) { .credencial-haut .credencial-nom { font-size: 1.7rem; } }
+/* Écran bas (paysage, zoom) : la fiche ne prend pas tout */
+@media (max-height: 520px) { .face { min-height: 200px; padding-block: 50px 18px; } }
+@media (max-width: 1079px) and (max-height: 500px) { :root { --nav-h: 48px; } .nav a { justify-content: center; margin-bottom: 3px; } }
+/* Zoom de 400 % et plus : le menu et la saisie ne restent plus collés, ils mangeraient l'écran */
+@media (max-height: 300px) {
+  .nav, .saisie { position: static; }
+  .nav { flex-wrap: wrap; height: auto; } .nav a { min-height: 44px; flex: 1 1 40%; font-size: .75rem; }
+  .nav.nav-cachee, .nav.nav-clavier { transform: none; pointer-events: auto; }
+  .charla-haut { position: static; } .charla { padding-bottom: 20px; }
+  #app { padding-bottom: 28px; }
+}
+
+/* Couleurs forcées (contraste élevé de Windows) : les bords redeviennent visibles */
+@media (forced-colors: active) { .option, .tuile, .btn, .face, .nav a { border: 1px solid ButtonText; } .sello-sellado { -webkit-mask: none; mask: none; } }
