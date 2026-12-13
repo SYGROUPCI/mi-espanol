@@ -95,7 +95,7 @@ function conversation(app, { montrerNav, aller }, demarrer = false) {
       <p class="petit centre ia-mention-fil">${e(scene.nom)} est une intelligence artificielle, pas une vraie personne.</p>
       <div class="fil" role="log" aria-live="polite" aria-relevant="additions"></div>
       <form class="saisie" data-saisie autocomplete="off">
-        <div class="accents">${["á", "é", "í", "ó", "ú", "ñ", "¿", "¡"].map((a) => `<button type="button" data-a="${a}">${a}</button>`).join("")}</div>
+        <div class="accents" role="group" aria-label="Lettres espagnoles à ajouter dans ton message"><span class="accents-titre" aria-hidden="true">Lettres<br>espagnoles</span>${["á", "é", "í", "ó", "ú", "ñ", "¿", "¡"].map((a) => `<button type="button" data-a="${a}" aria-label="Ajouter ${a}">${a}</button>`).join("")}</div>
         <div class="saisie-ligne">
           ${micro ? `<button type="button" class="btn btn-micro" data-micro aria-label="Parler en espagnol">${ico("micro")}</button>` : ""}
           <textarea rows="1" maxlength="500" autocapitalize="sentences" spellcheck="false" placeholder="${micro ? "Parle ou écris en español…" : "Escribe en español…"}" aria-label="Ton message"></textarea>
@@ -106,6 +106,20 @@ function conversation(app, { montrerNav, aller }, demarrer = false) {
 
   const fil = $(".fil", app);
   const zone = $("textarea", app);
+
+  // Android : la barre de saisie reste au-dessus du clavier. Le réglage « interactive-widget » de la page le fait
+  // dans Chrome ; ici, un filet pour les navigateurs qui l'ignorent (le clavier recouvrait le champ et la flèche).
+  const vv = window.visualViewport, formulaire = $("[data-saisie]", app);
+  if (vv && /Android/i.test(navigator.userAgent)) {
+    const caler = () => {
+      if (!document.body.contains(formulaire)) { vv.removeEventListener("resize", caler); vv.removeEventListener("scroll", caler); return; }
+      formulaire.style.setProperty("--clavier", `${Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))}px`);
+    };
+    vv.addEventListener("resize", caler);
+    vv.addEventListener("scroll", caler);
+  }
+  // Quand le clavier s'ouvre, la dernière réplique reste sous les yeux.
+  zone.addEventListener("focus", () => setTimeout(() => fil.lastElementChild?.scrollIntoView({ block: "end", behavior: "smooth" }), 350));
 
   const bulle = (m) => m.role === "assistant"
     ? `<div class="bulle-ligne"><button class="bulle-ia ${cachee ? "" : "revele"}" data-reveler aria-expanded="${!cachee}">
@@ -196,8 +210,13 @@ function conversation(app, { montrerNav, aller }, demarrer = false) {
       aller("#/compte");
       return { ok: false };
     }
+    // Au bout de 35 secondes sans réponse (réseau du téléphone qui cale), on abandonne : sinon la conversation
+    // restait bloquée (plus aucun message ne partait) jusqu'à la fermeture de l'appli.
+    const stop = new AbortController();
+    const minuteur = setTimeout(() => stop.abort(), 35_000);
     try {
       const rep = await fetch("api/conversacion", {
+        signal: stop.signal,
         method: "POST",
         headers: { "Content-Type": "application/json", ...(code ? { "X-Code-Acces": code } : {}) },
         body: JSON.stringify({
@@ -225,10 +244,12 @@ function conversation(app, { montrerNav, aller }, demarrer = false) {
         toast(d.restants ? `Essai gratuit : encore ${d.restants} message${d.restants > 1 ? "s" : ""} avec Charla.` : "C'était ton dernier message d'essai avec Charla.");
       }
       return { ok: true, ...d };
-    } catch {
-      toast("Pas de réseau pour l'instant. La conversation a besoin d'internet.");
+    } catch (err) {
+      toast(err?.name === "AbortError"
+        ? "La réponse met trop de temps (réseau lent ?). Ton message est resté dans le champ : renvoie-le."
+        : "Pas de réseau pour l'instant. La conversation a besoin d'internet.");
       return { ok: false };
-    }
+    } finally { clearTimeout(minuteur); }
   }
 
   // Retour : la conversation est gardée, on la retrouve avec « Reprendre ».
@@ -240,6 +261,7 @@ function conversation(app, { montrerNav, aller }, demarrer = false) {
     afficher();
     envoyer(ouvrir);
   };
+  $$("[data-a]", app).forEach((b) => b.addEventListener("pointerdown", (ev) => ev.preventDefault()));
   $$("[data-a]", app).forEach((b) => (b.onclick = () => {
     const [d, f] = [zone.selectionStart, zone.selectionEnd];
     zone.value = zone.value.slice(0, d) + b.dataset.a + zone.value.slice(f);

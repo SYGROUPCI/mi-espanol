@@ -2,7 +2,7 @@
 // Stratégie « stale-while-revalidate » : on sert tout de suite la version en cache,
 // et on met le cache à jour en arrière-plan. Les nouveautés apparaissent au lancement suivant.
 // Changer VERSION à chaque mise en ligne force le renouvellement complet du cache.
-const VERSION = "mi-espanol-20261213-1720";
+const VERSION = "mi-espanol-20261213-1915";
 
 const FICHIERS = [
   "./",
@@ -66,6 +66,7 @@ const FICHIERS = [
   "js/compte.js",
   "js/contenu.js",
   "js/exercices.js",
+  "js/interrupteur.js",
   "js/legal.js",
   "js/notifs.js",
   "js/profil.js",

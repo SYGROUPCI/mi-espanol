@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#FFF8E6">
   <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,9 +33,7 @@
     <a href="#/carnet" data-onglet="carnet"><span class="nav-ico" data-ico="carnet"></span>Libreta</a>
     <a href="#/surprises" data-onglet="surprises"><span class="nav-ico" data-ico="lettre"></span>Sorpresas</a>
     <a href="#/reglages" data-onglet="reglages"><span class="nav-ico" data-ico="reglages"></span>Ajustes</a>
-    <button type="button" class="interrupteur" data-interrupteur role="switch" aria-checked="false" aria-label="Mode nuit">
-      <span class="interrupteur-piste" aria-hidden="true"><span class="interrupteur-astre"><span class="astre-soleil"></span><span class="astre-lune"></span></span></span>
-    </button>
+    <div class="nav-interrupteur" data-place-interrupteur></div>
   </nav>
   <div id="modale" class="modale" hidden></div>
   <div id="toast" class="toast" hidden role="status"></div>

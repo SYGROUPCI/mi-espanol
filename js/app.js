@@ -9,6 +9,7 @@ import * as K from "./compte.js";
 import * as N from "./notifs.js";
 import * as Son from "./son.js";
 import * as P from "./profil.js";
+import * as I from "./interrupteur.js";
 import { $, $$, e, ico, remplirIcones, toast, modale, confirmer, melanger, auHasard } from "./ui.js";
 
 const app = $("#app");
@@ -151,37 +152,30 @@ async function demarrer() {
 // ---------------------------------------------------------------------------
 // Navigation par l'adresse (#/...)
 // ---------------------------------------------------------------------------
-// L'interrupteur jour / nuit (barre du bas, ou à côté des signets sur ordinateur).
-// Tant qu'on n'y touche pas, l'appli suit le téléphone (« Auto » dans Ajustes). Un geste la passe en clair ou en sombre :
-// la lune glisse devant le soleil (éclipse), puis le cahier change de lumière depuis l'interrupteur.
+// L'interrupteur jour / nuit (interrupteur.js) : barre du bas, signets sur ordinateur, et en grand dans Ajustes.
+// Tant qu'on n'y touche pas, l'appli suit le téléphone (« Auto » dans Ajustes).
+// changer() : le choix est gardé, et tout le cahier passe en fondu à sa nouvelle lumière.
+function changerLumiere(vers) {
+  S.maj((s) => (s.reglages.theme = vers));
+  // Comme dans la vidéo : tout le cahier passe en fondu à sa nouvelle lumière (pas de cercle ni de voile).
+  const racine = document.documentElement;
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    racine.classList.add("lumiere-change");
+    clearTimeout(changerLumiere.fin);
+    changerLumiere.fin = setTimeout(() => racine.classList.remove("lumiere-change"), 900);
+  }
+  window.appliquerTheme(vers);
+  // Ajustes : le choix « Clair / Sombre » suit, sans redessiner l'écran (l'interrupteur y glisse encore)
+  $$("[data-theme-choix]", app).forEach((x) => { x.classList.toggle("actif", x.dataset.themeChoix === vers); x.setAttribute("aria-checked", x.dataset.themeChoix === vers); });
+}
 function brancherInterrupteur() {
-  const b = $("[data-interrupteur]", nav);
-  if (!b) return;
-  const maj = () => {
-    const nuit = document.documentElement.dataset.nuit === "1";
-    b.setAttribute("aria-checked", String(nuit));
-    b.title = nuit ? "Passer en mode jour" : "Passer en mode nuit";
-  };
-  document.addEventListener("theme-applique", maj);
-  maj();
-  b.addEventListener("click", () => {
-    if (b.dataset.enCours) return;
-    const vers = document.documentElement.dataset.nuit === "1" ? "clair" : "sombre";
-    S.maj((s) => (s.reglages.theme = vers));
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { window.appliquerTheme(vers); return; }
-    b.dataset.enCours = "1";
-    b.setAttribute("aria-checked", String(vers === "sombre"));   // l'astre part tout de suite
-    // Le voile de la nouvelle lumière s'ouvre depuis l'interrupteur, puis s'efface.
-    const r = b.getBoundingClientRect();
-    const voile = document.createElement("div");
-    voile.className = `eclipse eclipse-${vers}`;
-    voile.style.setProperty("--x", `${Math.round(r.left + r.width / 2)}px`);
-    voile.style.setProperty("--y", `${Math.round(r.top + r.height / 2)}px`);
-    document.body.appendChild(voile);
-    setTimeout(() => window.appliquerTheme(vers), 560);
-    setTimeout(() => voile.classList.add("eclipse-fin"), 600);
-    setTimeout(() => { voile.remove(); delete b.dataset.enCours; maj(); if (/^#\/reglages/.test(location.hash)) reglages(); }, 1000);
-  });
+  const place = $("[data-place-interrupteur]", nav);
+  if (place && !place.firstElementChild) {
+    place.innerHTML = I.interrupteurHTML(matchMedia("(min-width: 1080px)").matches ? "signets" : "barre");
+    I.brancher($("[data-interrupteur]", place), changerLumiere);
+  }
+  document.addEventListener("theme-applique", I.synchroniser);
+  I.synchroniser();
 }
 
 // Pas de View Transitions : WebKit (Safari) y plante (constaté le 07/12 : 6 essais sur 6 en moins de 15 passages,
@@ -1039,6 +1033,7 @@ function reglages() {
     <header class="page-haut"><div><h1>Ajustes</h1><p class="page-sous">Réglages</p></div></header>
     <section class="bloc">
       <h2>Affichage</h2>
+      <div class="satin" data-vitrine>${I.interrupteurHTML("vitrine")}</div>
       <div class="segment" role="radiogroup" aria-label="Thème">
         ${[["auto", "auto", "Auto"], ["clair", "soleil", "Clair"], ["sombre", "lune", "Sombre"]].map(([v, i, l]) =>
           `<button role="radio" aria-checked="${(etat.reglages.theme || "auto") === v}" class="${(etat.reglages.theme || "auto") === v ? "actif" : ""}" data-theme-choix="${v}">${ico(i)}${l}</button>`).join("")}
@@ -1194,6 +1189,8 @@ function reglages() {
     });
     V.parler("Así suena esta velocidad.");
   }));
+  I.brancher($("[data-vitrine] [data-interrupteur]", app), changerLumiere);
+  I.synchroniser();
   $$("[data-theme-choix]", app).forEach((b) => (b.onclick = () => {
     const t = b.dataset.themeChoix;
     S.maj((s) => (s.reglages.theme = t));
