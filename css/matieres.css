@@ -524,3 +524,75 @@ input:not([type]), input[type="text"], input[type="email"], .saisie textarea, .c
 
 /* Couleurs forcées (contraste élevé de Windows) : les bords redeviennent visibles */
 @media (forced-colors: active) { .option, .tuile, .btn, .face, .nav a { border: 1px solid ButtonText; } .sello-sellado { -webkit-mask: none; mask: none; } }
+
+/* ============================== 13. L'interrupteur jour / nuit : une éclipse ============================== */
+/* Piste de verre ; l'astre glisse, et à mi-chemin la lune passe juste devant le soleil (anneau de lumière). */
+.interrupteur { flex: none; display: grid; place-items: center; width: 60px; min-height: 44px; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+.interrupteur-piste {
+  position: relative; display: block; width: 52px; height: 30px; border-radius: 15px; overflow: hidden;
+  background: radial-gradient(70% 90% at 30% 0%, rgba(255, 255, 255, .7), transparent 60%), linear-gradient(#FFF1C9, #F6D58A);
+  box-shadow: inset 0 1px 2px rgba(120, 80, 10, .35), inset 0 -1px 0 rgba(255, 255, 255, .55), 0 0 0 1px rgba(255, 255, 255, .55), 0 1px 2px rgba(0, 0, 0, .3);
+  transition: background .9s ease;
+}
+/* la nuit : un ciel d'encre et quelques étoiles */
+.interrupteur-piste::before {
+  content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease;
+  background: radial-gradient(1px 1px at 34px 8px, #fff 99%, transparent), radial-gradient(1px 1px at 42px 19px, #fff 99%, transparent),
+    radial-gradient(1.2px 1.2px at 28px 22px, rgba(255, 255, 255, .8) 99%, transparent), radial-gradient(1px 1px at 46px 11px, rgba(255, 255, 255, .7) 99%, transparent),
+    linear-gradient(#150D26, #2B1B47);
+}
+.interrupteur-astre {
+  position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .95), rgba(255, 255, 255, .45) 38%, rgba(255, 255, 255, .14) 72%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7), inset 0 -2px 3px rgba(80, 50, 10, .2), 0 2px 3px rgba(0, 0, 0, .35);
+  transition: transform .9s cubic-bezier(.65, 0, .25, 1);
+}
+.astre-soleil, .astre-lune { position: absolute; left: 6px; top: 6px; width: 12px; height: 12px; border-radius: 50%; }
+.astre-soleil {
+  background: #F2A90C; box-shadow: 0 0 0 1.5px rgba(255, 214, 120, .85), 0 0 6px 2px rgba(255, 190, 60, .75);
+  transition: background .9s ease;
+}
+.astre-soleil::before {
+  content: ""; position: absolute; inset: -5px; border-radius: 50%; transition: opacity .5s ease;
+  background: repeating-conic-gradient(#E39A00 0 9deg, transparent 9deg 45deg);
+  -webkit-mask: radial-gradient(circle, transparent 8px, #000 8.5px); mask: radial-gradient(circle, transparent 8px, #000 8.5px);
+}
+.astre-lune { background: #1E1430; transform: translateX(19px); transition: transform .9s cubic-bezier(.65, 0, .25, 1); }
+[aria-checked="true"] > .interrupteur-piste { background: linear-gradient(#150D26, #2B1B47); }
+[aria-checked="true"] > .interrupteur-piste::before { opacity: 1; }
+[aria-checked="true"] .interrupteur-astre { transform: translateX(22px); }
+[aria-checked="true"] .astre-soleil { background: #F3E6C0; }
+[aria-checked="true"] .astre-soleil::before { opacity: 0; }
+[aria-checked="true"] .astre-lune { transform: translateX(-4px); }
+.interrupteur:active .interrupteur-astre { scale: .92; }
+.interrupteur:focus-visible { outline: 2.5px solid #FFD24D; outline-offset: 0; border-radius: 12px; }
+@media (max-width: 1079px) { .interrupteur { margin-bottom: 6px; } }
+@media (min-width: 1080px) {
+  .interrupteur { pointer-events: auto; justify-self: start; width: auto; margin: 14px 0 0 30px; }
+  .interrupteur-piste { width: 64px; height: 36px; border-radius: 18px; }
+  .interrupteur-astre { width: 30px; height: 30px; }
+  .astre-soleil, .astre-lune { left: 8px; top: 8px; width: 14px; height: 14px; }
+  .astre-lune { transform: translateX(24px); }
+  [aria-checked="true"] .interrupteur-astre { transform: translateX(28px); }
+  [aria-checked="true"] .astre-lune { transform: translateX(-5px); }
+}
+
+/* La nouvelle lumière s'ouvre en cercle depuis l'interrupteur, puis le voile s'efface sur le cahier changé */
+.eclipse { position: fixed; inset: 0; z-index: 45; pointer-events: none; clip-path: circle(0 at var(--x) var(--y)); animation: eclipse-ouvre .56s cubic-bezier(.6, 0, .3, 1) forwards; }
+.eclipse-sombre { background: radial-gradient(circle at var(--x) var(--y), rgba(255, 196, 90, .35) 0 2.2rem, rgba(255, 196, 90, 0) 5rem), #1D1629; }
+.eclipse-clair { background: radial-gradient(circle at var(--x) var(--y), rgba(255, 220, 140, .6) 0 2.2rem, rgba(255, 220, 140, 0) 6rem), #FFF8E6; }
+.eclipse-fin { opacity: 0; transition: opacity .38s ease; }
+@keyframes eclipse-ouvre { to { clip-path: circle(150vmax at var(--x) var(--y)); } }
+
+/* La scène « mode clash » : tamponnée à l'encre rouge */
+.scene-clash { background: var(--coton), var(--rouge-doux); box-shadow: inset 0 1px 0 var(--arete), inset 0 0 0 1.5px var(--rouge), 0 4px 0 var(--tranche-2), 0 7px 8px -3px rgba(var(--creux), .3); }
+.scene-clash .scene-lieu { color: var(--rouge); text-transform: uppercase; letter-spacing: .12em; }
+.scene-clash strong { color: var(--rouge); }
+/* Cinq onglets (avec Sorpresas) et l'interrupteur sur un petit téléphone : on resserre un peu */
+@media (max-width: 400px) {
+  .nav:has(a[data-onglet="surprises"]:not([hidden])) { gap: 2px; padding-inline: 4px; }
+  .nav:has(a[data-onglet="surprises"]:not([hidden])) a { font-size: .6rem; padding-inline: 0; }
+  .nav:has(a[data-onglet="surprises"]:not([hidden])) .interrupteur { width: 50px; }
+  .nav:has(a[data-onglet="surprises"]:not([hidden])) .interrupteur-piste { width: 46px; }
+  .nav:has(a[data-onglet="surprises"]:not([hidden])) [aria-checked="true"] .interrupteur-astre { transform: translateX(16px); }
+}

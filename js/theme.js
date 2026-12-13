@@ -12,6 +12,8 @@
     var sombre = t === "sombre" || (t !== "clair" && window.matchMedia("(prefers-color-scheme: dark)").matches);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", sombre ? "#1D1629" : "#FFF8E6");
+    racine.dataset.nuit = sombre ? "1" : "0";
+    document.dispatchEvent(new CustomEvent("theme-applique", { detail: { sombre: sombre } }));
   };
   window.appliquerTheme(theme);
 

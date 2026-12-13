@@ -6,6 +6,7 @@ import { $, $$, e, ico, modale, toast, confirmer } from "./ui.js";
 import * as V from "./voix.js";
 
 export const SCENES = [
+  { id: "profe", nom: "El Profe Paco", lieu: "Mode clash", clash: true, texte: "Il te pose des questions éclair et te chambre quand tu te trompes. Pour rire, jamais méchant." },
   { id: "amiga", nom: "Lucía", lieu: "Una amiga", texte: "Une amie espagnole de ton âge. On papote : le week-end, les sorties, San Mateo." },
   { id: "bar", nom: "Javi", lieu: "El bar", texte: "Le serveur d'un bar de la calle Laurel. Commande, demande des conseils, paie." },
   { id: "vecina", nom: "Carmen", lieu: "La vecina", texte: "Ta voisine du troisième, retraitée et bavarde. Petite conversation dans l'ascenseur." },
@@ -56,7 +57,7 @@ function choix(app, { montrerNav, aller }) {
     ${sceneEnCours && aDejaParle(encours) ? `<button class="btn btn-large btn-reprendre" data-reprendre>Reprendre avec ${e(sceneEnCours.nom)}</button>` : ""}
     <div class="scenes">
       ${SCENES.map((s) => `
-        <button class="scene" data-scene="${s.id}">
+        <button class="scene ${s.clash ? "scene-clash" : ""}" data-scene="${s.id}">
           <span class="scene-lieu">${e(s.lieu)}</span>
           <strong>${e(s.nom)}</strong>
           <span class="scene-texte">${e(texteScene(s))}</span>
@@ -67,6 +68,9 @@ function choix(app, { montrerNav, aller }) {
     const c = etat().charla;
     if (c?.scene === b.dataset.scene && aDejaParle(c)) return conversation(app, { montrerNav, aller });
     if (aDejaParle(c) && !(await confirmer("Nouvelle conversation ?", "La conversation en cours sera effacée.", "Commencer"))) return;
+    if (b.dataset.scene === "profe" && !(await confirmer("Mode clash",
+      "El Profe Paco va te poser des questions et se moquer de toi quand tu te trompes. C'est pour rire et il te donne toujours la bonne réponse. Si ça ne te plaît plus, dis-lui « para » ou change de scène.",
+      "On y va", "Plutôt pas"))) return;
     if (enVol) return toast("Un instant, la réponse arrive…");
     S.maj((s) => (s.charla = { scene: b.dataset.scene, messages: [] }));
     conversation(app, { montrerNav, aller }, true);

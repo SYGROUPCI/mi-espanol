@@ -67,6 +67,7 @@ async function demarrer() {
   // Le prénom par défaut (« Elisabeth ») n'est plus donné à une personne inconnue : l'accueil le demande.
   if (!S.get().prenom && estProprio()) S.maj((s) => (s.prenom = K.compte().prenom));
   remplirIcones(nav);
+  brancherInterrupteur();
   V.brancher();
   majNavCompte();
   K.demarrer().then(async (ok) => {
@@ -149,6 +150,40 @@ async function demarrer() {
 
 // ---------------------------------------------------------------------------
 // Navigation par l'adresse (#/...)
+// ---------------------------------------------------------------------------
+// L'interrupteur jour / nuit (barre du bas, ou à côté des signets sur ordinateur).
+// Tant qu'on n'y touche pas, l'appli suit le téléphone (« Auto » dans Ajustes). Un geste la passe en clair ou en sombre :
+// la lune glisse devant le soleil (éclipse), puis le cahier change de lumière depuis l'interrupteur.
+function brancherInterrupteur() {
+  const b = $("[data-interrupteur]", nav);
+  if (!b) return;
+  const maj = () => {
+    const nuit = document.documentElement.dataset.nuit === "1";
+    b.setAttribute("aria-checked", String(nuit));
+    b.title = nuit ? "Passer en mode jour" : "Passer en mode nuit";
+  };
+  document.addEventListener("theme-applique", maj);
+  maj();
+  b.addEventListener("click", () => {
+    if (b.dataset.enCours) return;
+    const vers = document.documentElement.dataset.nuit === "1" ? "clair" : "sombre";
+    S.maj((s) => (s.reglages.theme = vers));
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { window.appliquerTheme(vers); return; }
+    b.dataset.enCours = "1";
+    b.setAttribute("aria-checked", String(vers === "sombre"));   // l'astre part tout de suite
+    // Le voile de la nouvelle lumière s'ouvre depuis l'interrupteur, puis s'efface.
+    const r = b.getBoundingClientRect();
+    const voile = document.createElement("div");
+    voile.className = `eclipse eclipse-${vers}`;
+    voile.style.setProperty("--x", `${Math.round(r.left + r.width / 2)}px`);
+    voile.style.setProperty("--y", `${Math.round(r.top + r.height / 2)}px`);
+    document.body.appendChild(voile);
+    setTimeout(() => window.appliquerTheme(vers), 560);
+    setTimeout(() => voile.classList.add("eclipse-fin"), 600);
+    setTimeout(() => { voile.remove(); delete b.dataset.enCours; maj(); if (/^#\/reglages/.test(location.hash)) reglages(); }, 1000);
+  });
+}
+
 // Pas de View Transitions : WebKit (Safari) y plante (constaté le 07/12 : 6 essais sur 6 en moins de 15 passages,
 // jamais sans). À la place, un voile de papier s'efface sur le nouvel écran (matieres.css, « arrive »).
 function router() {
